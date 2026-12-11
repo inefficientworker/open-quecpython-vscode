@@ -36,6 +36,10 @@ codium --install-extension inefficientworker.open-quecpython-vscode
 
 > **Standalone IntelliSense Stubs**: Each GitHub Release also includes `quecpython-stubs-<version>.zip`, which you can extract and add to `extraPaths` / stub paths in other editors or type checkers (PyCharm, Neovim, Pyright, Mypy, etc.).
 
+## Why this extension?
+
+The Quectrl official [Quectel RTOS extension](https://marketplace.visualstudio.com/items?itemName=Quectel.quectel-rtos) is close source and its QuecPython function only supports Windows.
+
 ## Features
 
 - **Serial Device Discovery & Classification**: Automatically detects Quectel USB modules (`0x2c7c`, including EC800M/EC600M `2c7c:6002`, EC600U/EC200U `2c7c:0901`/`0902`, EC600N/EC800N, BG95) and common USB-UART adapters (CP210x, CH340, FTDI), with interface role hints (`REPL?`, `AT?`, `DIAG?`, `Modem?`).

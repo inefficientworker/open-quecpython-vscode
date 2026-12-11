@@ -36,6 +36,10 @@ codium --install-extension inefficientworker.open-quecpython-vscode
 
 > **独立 IntelliSense Stubs**：每次 GitHub Release 也会附带 `quecpython-stubs-<version>.zip`，解压后可在 PyCharm、Neovim、Pyright、Mypy 等其他编辑器或类型检查工具中将其添加到 `extraPaths` / stub 路径使用。
 
+## 为什么需要这个插件？
+
+移远官方的[Quectel RTOS 拓展](https://marketplace.visualstudio.com/items?itemName=Quectel.quectel-rtos) 闭源且其 QuecPython 功能仅支持 Windows。
+
 ## 主要功能
 
 - **串口设备发现与识别**：自动检测移远 USB 模块（`0x2c7c`，包括 EC800M/EC600M `2c7c:6002`、EC600U/EC200U `2c7c:0901`/`0902`、EC600N/EC800N、BG95）及常见 USB 转串口芯片（CP210x、CH340、FTDI），并提供接口用途提示（`REPL?`、`AT?`、`DIAG?`、`Modem?`）。
