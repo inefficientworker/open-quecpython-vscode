@@ -2,7 +2,7 @@
   "name": "open-quecpython-vscode",
   "displayName": "Open QuecPython",
   "description": "Cross-platform QuecPython development extension for Quectel cellular modules: serial REPL, device file system explorer, AT console, workspace sync, and IntelliSense stubs.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "inefficientworker",
   "license": "MIT",
   "icon": "resources/icons/icon.png",
