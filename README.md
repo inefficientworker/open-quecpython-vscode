@@ -1,6 +1,40 @@
 # Open QuecPython for VS Code
 
+English | [简体中文](README_zh.md)
+
 Cross-platform, cleanroom, MIT-licensed Visual Studio Code extension for **Quectel QuecPython** cellular IoT development (Linux, macOS, and Windows).
+
+## Installation
+
+### VS Code Marketplace
+
+1. Open the **Extensions** view in VS Code (`Ctrl+Shift+X` / `Cmd+Shift+X`).
+2. Search for **Open QuecPython** (`inefficientworker.open-quecpython-vscode`) and click **Install**, or install from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=inefficientworker.open-quecpython-vscode).
+
+Or install via the CLI:
+
+```bash
+code --install-extension inefficientworker.open-quecpython-vscode
+```
+
+### Open VSX Registry (VSCodium / VS Code Forks)
+
+Install from the [Open VSX Registry](https://open-vsx.org/extension/inefficientworker/open-quecpython-vscode) or via the CLI:
+
+```bash
+codium --install-extension inefficientworker.open-quecpython-vscode
+```
+
+### GitHub Releases (Offline `.vsix` & Standalone `.pyi` Stubs)
+
+1. Download `open-quecpython-vscode-<version>.vsix` from [GitHub Releases](https://github.com/inefficientworker/open-quecpython-vscode/releases).
+2. Install via the CLI:
+   ```bash
+   code --install-extension open-quecpython-vscode-<version>.vsix
+   ```
+   Or in VS Code: open the **Extensions** view → click `...` (Views and More Actions) → **Install from VSIX...**.
+
+> **Standalone IntelliSense Stubs**: Each GitHub Release also includes `quecpython-stubs-<version>.zip`, which you can extract and add to `extraPaths` / stub paths in other editors or type checkers (PyCharm, Neovim, Pyright, Mypy, etc.).
 
 ## Features
 
@@ -38,6 +72,7 @@ If ModemManager interferes with newly plugged Quectel modems, ensure your udev r
 
 ```bash
 pnpm install
+pnpm run lint
 pnpm run typecheck
 pnpm test
 pnpm run build
