@@ -2,7 +2,7 @@
   "name": "open-quecpython-vscode",
   "displayName": "Open QuecPython",
   "description": "Cross-platform QuecPython development extension for Quectel cellular modules: serial REPL, device file system explorer, AT console, workspace sync, and IntelliSense stubs.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "inefficientworker",
   "license": "MIT",
   "icon": "resources/icons/icon.png",
@@ -393,19 +393,41 @@
         "openQuecPython.baudRate": {
           "type": "number",
           "default": 115200,
-          "enum": [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600],
+          "enum": [
+            9600,
+            19200,
+            38400,
+            57600,
+            115200,
+            230400,
+            460800,
+            921600
+          ],
           "description": "Default baud rate for QuecPython REPL serial connections."
         },
         "openQuecPython.atBaudRate": {
           "type": "number",
           "default": 115200,
-          "enum": [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600],
+          "enum": [
+            9600,
+            19200,
+            38400,
+            57600,
+            115200,
+            230400,
+            460800,
+            921600
+          ],
           "description": "Default baud rate for QuecPython AT command serial connections."
         },
         "openQuecPython.replMode": {
           "type": "string",
           "default": "auto",
-          "enum": ["auto", "raw", "friendly"],
+          "enum": [
+            "auto",
+            "raw",
+            "friendly"
+          ],
           "enumDescriptions": [
             "Try Raw REPL first and fall back to Friendly/Paste REPL automatically if unsupported.",
             "Always use MicroPython Raw REPL (Ctrl-A / Ctrl-D).",
@@ -423,7 +445,10 @@
         "openQuecPython.defaultRemoteRoot": {
           "type": "string",
           "default": "/usr",
-          "enum": ["/usr", "/"],
+          "enum": [
+            "/usr",
+            "/"
+          ],
           "description": "Initial remote directory displayed in the Device File System explorer."
         },
         "openQuecPython.syncIgnorePatterns": {
