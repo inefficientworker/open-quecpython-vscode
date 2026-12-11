@@ -34,6 +34,7 @@
     "build": "node esbuild.mjs --production",
     "watch": "node esbuild.mjs --watch",
     "package": "pnpm run build && vsce package --no-dependencies",
+    "lint": "oxlint --deny-warnings src test esbuild.mjs vitest.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -46,6 +47,7 @@
     "@types/vscode": "^1.85.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "oxlint": "^1.97.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

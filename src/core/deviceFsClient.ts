@@ -267,6 +267,7 @@ export class DeviceFsClient {
 
     const totalBytes = data.byteLength;
     let bytesTransferred = 0;
+    let closeError: Error | undefined;
 
     try {
       if (totalBytes === 0) {
@@ -305,8 +306,11 @@ export class DeviceFsClient {
         ].join('\n'),
       );
       if (!closeRes.success && bytesTransferred === totalBytes) {
-        throw new Error(`Failed closing remote file ${normalized}: ${closeRes.stderr}`);
+        closeError = new Error(`Failed closing remote file ${normalized}: ${closeRes.stderr}`);
       }
+    }
+    if (closeError) {
+      throw closeError;
     }
   }
 
