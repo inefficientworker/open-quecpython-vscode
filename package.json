@@ -1,0 +1,457 @@
+{
+  "name": "open-quecpython-vscode",
+  "displayName": "Open QuecPython",
+  "description": "Cross-platform QuecPython development extension for Quectel cellular modules: serial REPL, device file system explorer, AT console, workspace sync, and IntelliSense stubs.",
+  "version": "0.1.0",
+  "publisher": "open-quecpython",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/open-quecpython/open-quecpython-vscode"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "quecpython",
+    "quectel",
+    "micropython",
+    "iot",
+    "serial",
+    "repl",
+    "at-commands"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "package": "pnpm run build && vsce package --no-dependencies",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "serialport": "^13.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "openQuecPython",
+          "title": "QuecPython",
+          "icon": "resources/icons/quecpython.svg"
+        }
+      ]
+    },
+    "views": {
+      "openQuecPython": [
+        {
+          "id": "openQuecPython.devices",
+          "name": "Devices & Ports"
+        },
+        {
+          "id": "openQuecPython.deviceFs",
+          "name": "Device File System"
+        },
+        {
+          "id": "openQuecPython.quickActions",
+          "name": "Quick Actions"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "openQuecPython.deviceFs",
+        "contents": "Connect to a QuecPython REPL port to browse /usr and / on your module.\n[Refresh Ports](command:openQuecPython.refreshPorts)",
+        "when": "!openQuecPython.replConnected"
+      }
+    ],
+    "commands": [
+      {
+        "command": "openQuecPython.refreshPorts",
+        "title": "Refresh Serial Ports",
+        "category": "QuecPython",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "openQuecPython.connectRepl",
+        "title": "Connect REPL Port",
+        "category": "QuecPython",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "openQuecPython.disconnectRepl",
+        "title": "Disconnect REPL Port",
+        "category": "QuecPython",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "openQuecPython.connectAt",
+        "title": "Connect AT Port",
+        "category": "QuecPython",
+        "icon": "$(radio-tower)"
+      },
+      {
+        "command": "openQuecPython.disconnectAt",
+        "title": "Disconnect AT Port",
+        "category": "QuecPython",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "openQuecPython.openReplTerminal",
+        "title": "Open REPL Terminal",
+        "category": "QuecPython",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "openQuecPython.openAtTerminal",
+        "title": "Open AT Terminal",
+        "category": "QuecPython",
+        "icon": "$(radio-tower)"
+      },
+      {
+        "command": "openQuecPython.sendAtPreset",
+        "title": "Send AT Command Preset",
+        "category": "QuecPython",
+        "icon": "$(send)"
+      },
+      {
+        "command": "openQuecPython.interruptRepl",
+        "title": "Interrupt Running Code (Ctrl-C)",
+        "category": "QuecPython",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "openQuecPython.softResetRepl",
+        "title": "Soft Reset Device (Ctrl-D)",
+        "category": "QuecPython",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "openQuecPython.runActiveFile",
+        "title": "Run Active File on Device",
+        "category": "QuecPython",
+        "icon": "$(play)"
+      },
+      {
+        "command": "openQuecPython.runSelection",
+        "title": "Run Selection on Device",
+        "category": "QuecPython",
+        "icon": "$(play-circle)"
+      },
+      {
+        "command": "openQuecPython.uploadActiveFile",
+        "title": "Upload Active File to Device",
+        "category": "QuecPython",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "openQuecPython.syncWorkspace",
+        "title": "Sync Workspace to /usr",
+        "category": "QuecPython",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "openQuecPython.refreshDeviceFs",
+        "title": "Refresh Device File System",
+        "category": "QuecPython",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "openQuecPython.toggleFsRoot",
+        "title": "Toggle Root (/usr <-> /)",
+        "category": "QuecPython",
+        "icon": "$(root-folder)"
+      },
+      {
+        "command": "openQuecPython.uploadToDeviceDir",
+        "title": "Upload File(s)...",
+        "category": "QuecPython",
+        "icon": "$(cloud-upload)"
+      },
+      {
+        "command": "openQuecPython.uploadFolderToDeviceDir",
+        "title": "Upload Folder...",
+        "category": "QuecPython",
+        "icon": "$(folder)"
+      },
+      {
+        "command": "openQuecPython.downloadDeviceFile",
+        "title": "Download File...",
+        "category": "QuecPython",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "openQuecPython.viewDeviceFile",
+        "title": "View File",
+        "category": "QuecPython",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "openQuecPython.runDeviceFile",
+        "title": "Run File on Device",
+        "category": "QuecPython",
+        "icon": "$(play)"
+      },
+      {
+        "command": "openQuecPython.createDeviceDir",
+        "title": "New Folder...",
+        "category": "QuecPython",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "openQuecPython.renameDeviceEntry",
+        "title": "Rename...",
+        "category": "QuecPython",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "openQuecPython.deleteDeviceEntry",
+        "title": "Delete",
+        "category": "QuecPython",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "openQuecPython.initProject",
+        "title": "Init QuecPython Project",
+        "category": "QuecPython",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "openQuecPython.configureStubs",
+        "title": "Configure IntelliSense Stubs",
+        "category": "QuecPython",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "openQuecPython.quickMenu",
+        "title": "Quick Menu",
+        "category": "QuecPython"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "openQuecPython.refreshPorts",
+          "when": "view == openQuecPython.devices",
+          "group": "navigation"
+        },
+        {
+          "command": "openQuecPython.openReplTerminal",
+          "when": "view == openQuecPython.devices && openQuecPython.replConnected",
+          "group": "navigation"
+        },
+        {
+          "command": "openQuecPython.openAtTerminal",
+          "when": "view == openQuecPython.devices && openQuecPython.atConnected",
+          "group": "navigation"
+        },
+        {
+          "command": "openQuecPython.refreshDeviceFs",
+          "when": "view == openQuecPython.deviceFs && openQuecPython.replConnected",
+          "group": "navigation"
+        },
+        {
+          "command": "openQuecPython.toggleFsRoot",
+          "when": "view == openQuecPython.deviceFs && openQuecPython.replConnected",
+          "group": "navigation"
+        },
+        {
+          "command": "openQuecPython.uploadToDeviceDir",
+          "when": "view == openQuecPython.deviceFs && openQuecPython.replConnected",
+          "group": "navigation"
+        },
+        {
+          "command": "openQuecPython.createDeviceDir",
+          "when": "view == openQuecPython.deviceFs && openQuecPython.replConnected",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "openQuecPython.connectRepl",
+          "when": "view == openQuecPython.devices && viewItem == port",
+          "group": "inline"
+        },
+        {
+          "command": "openQuecPython.connectAt",
+          "when": "view == openQuecPython.devices && viewItem == port",
+          "group": "1_connect"
+        },
+        {
+          "command": "openQuecPython.disconnectRepl",
+          "when": "view == openQuecPython.devices && viewItem == portConnectedRepl",
+          "group": "inline"
+        },
+        {
+          "command": "openQuecPython.disconnectAt",
+          "when": "view == openQuecPython.devices && viewItem == portConnectedAt",
+          "group": "inline"
+        },
+        {
+          "command": "openQuecPython.runDeviceFile",
+          "when": "view == openQuecPython.deviceFs && viewItem == fsPyFile",
+          "group": "inline"
+        },
+        {
+          "command": "openQuecPython.downloadDeviceFile",
+          "when": "view == openQuecPython.deviceFs && (viewItem == fsFile || viewItem == fsPyFile)",
+          "group": "inline"
+        },
+        {
+          "command": "openQuecPython.viewDeviceFile",
+          "when": "view == openQuecPython.deviceFs && (viewItem == fsFile || viewItem == fsPyFile)",
+          "group": "1_open"
+        },
+        {
+          "command": "openQuecPython.uploadToDeviceDir",
+          "when": "view == openQuecPython.deviceFs && viewItem == fsDir",
+          "group": "inline"
+        },
+        {
+          "command": "openQuecPython.uploadFolderToDeviceDir",
+          "when": "view == openQuecPython.deviceFs && viewItem == fsDir",
+          "group": "2_upload"
+        },
+        {
+          "command": "openQuecPython.createDeviceDir",
+          "when": "view == openQuecPython.deviceFs && viewItem == fsDir",
+          "group": "2_upload"
+        },
+        {
+          "command": "openQuecPython.renameDeviceEntry",
+          "when": "view == openQuecPython.deviceFs && (viewItem == fsFile || viewItem == fsPyFile || viewItem == fsDir)",
+          "group": "3_modify"
+        },
+        {
+          "command": "openQuecPython.deleteDeviceEntry",
+          "when": "view == openQuecPython.deviceFs && (viewItem == fsFile || viewItem == fsPyFile || viewItem == fsDir)",
+          "group": "3_modify"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "openQuecPython.runActiveFile",
+          "when": "editorLangId == python",
+          "group": "navigation"
+        },
+        {
+          "command": "openQuecPython.uploadActiveFile",
+          "when": "editorLangId == python",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "openQuecPython.runSelection",
+          "when": "editorLangId == python && editorHasSelection",
+          "group": "openQuecPython@1"
+        },
+        {
+          "command": "openQuecPython.runActiveFile",
+          "when": "editorLangId == python",
+          "group": "openQuecPython@2"
+        },
+        {
+          "command": "openQuecPython.uploadActiveFile",
+          "when": "editorLangId == python",
+          "group": "openQuecPython@3"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "openQuecPython.uploadActiveFile",
+          "when": "resourceExtname == .py",
+          "group": "openQuecPython@1"
+        },
+        {
+          "command": "openQuecPython.syncWorkspace",
+          "when": "explorerResourceIsFolder",
+          "group": "openQuecPython@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Open QuecPython",
+      "properties": {
+        "openQuecPython.baudRate": {
+          "type": "number",
+          "default": 115200,
+          "enum": [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600],
+          "description": "Default baud rate for QuecPython REPL serial connections."
+        },
+        "openQuecPython.atBaudRate": {
+          "type": "number",
+          "default": 115200,
+          "enum": [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600],
+          "description": "Default baud rate for QuecPython AT command serial connections."
+        },
+        "openQuecPython.replMode": {
+          "type": "string",
+          "default": "auto",
+          "enum": ["auto", "raw", "friendly"],
+          "enumDescriptions": [
+            "Try Raw REPL first and fall back to Friendly/Paste REPL automatically if unsupported.",
+            "Always use MicroPython Raw REPL (Ctrl-A / Ctrl-D).",
+            "Always use Friendly/Paste REPL with sentinel framing."
+          ],
+          "description": "Protocol mode used to execute commands and file operations over the REPL port."
+        },
+        "openQuecPython.transferChunkSize": {
+          "type": "number",
+          "default": 512,
+          "minimum": 128,
+          "maximum": 4096,
+          "description": "Raw byte chunk size per base64 transfer block during device file uploads and downloads."
+        },
+        "openQuecPython.defaultRemoteRoot": {
+          "type": "string",
+          "default": "/usr",
+          "enum": ["/usr", "/"],
+          "description": "Initial remote directory displayed in the Device File System explorer."
+        },
+        "openQuecPython.syncIgnorePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".git",
+            ".vscode",
+            "__pycache__",
+            ".venv",
+            "venv",
+            "node_modules",
+            "*.pyc",
+            "*.pyo",
+            ".DS_Store",
+            "quecpython.json"
+          ],
+          "description": "File and directory patterns excluded when syncing the workspace to the device."
+        },
+        "openQuecPython.commandTimeoutMs": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 500,
+          "maximum": 60000,
+          "description": "Default timeout (in milliseconds) for REPL and AT protocol commands."
+        }
+      }
+    }
+  }
+}

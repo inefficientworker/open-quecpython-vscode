@@ -1,0 +1,5 @@
+allowBuilds:
+  '@serialport/bindings-cpp': true
+  '@vscode/vsce-sign': true
+  esbuild: true
+  keytar: true

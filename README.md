@@ -1,0 +1,49 @@
+# Open QuecPython for VS Code
+
+Cross-platform, cleanroom, MIT-licensed Visual Studio Code extension for **Quectel QuecPython** cellular IoT development (Linux, macOS, and Windows).
+
+## Features
+
+- **Serial Device Discovery & Classification**: Automatically detects Quectel USB modules (`0x2c7c`, including EC800M/EC600M `2c7c:6002`, EC600U/EC200U `2c7c:0901`/`0902`, EC600N/EC800N, BG95) and common USB-UART adapters (CP210x, CH340, FTDI), with interface role hints (`REPL?`, `AT?`, `DIAG?`, `Modem?`).
+- **Interactive REPL Terminal**: Live VS Code terminal connected to the device's QuecPython REPL with Ctrl-C interrupt, Ctrl-D soft reset, and one-click execution of active files or selections.
+- **Adaptive Protocol Engine**: Uses MicroPython Raw REPL (`Ctrl-A` / `Ctrl-D`) when supported and automatically falls back to Friendly/Paste REPL with sentinel framing when firmware disables Raw REPL.
+- **Device File System Explorer**: Browse `/usr` and `/`, upload files or folders, download/view device scripts, create directories, rename/delete entries, and sync your local workspace to `/usr` (respecting `.quecpythonignore` and ignore globs).
+- **AT Command Terminal**: Dedicated AT serial terminal with CRLF framing, command history, and a Quick Pick of common Quectel AT presets (`AT`, `ATI`, `AT+CSQ`, `AT+CPIN?`, `AT+CEREG?`, `AT+QVERSION`, etc.).
+- **Cleanroom IntelliSense Stubs & Project Scaffolding**: Bundled `.pyi` stubs (`machine`, `modem`, `net`, `sim`, `dataCall`, `quecgnss`, `utime`, `uos`, etc.) with one-click project initialization and `python.analysis.extraPaths` configuration for Pylance/Pyright.
+
+## Linux Serial Port Permissions
+
+On Linux, non-root users need permission to access `/dev/ttyUSB*` or `/dev/ttyACM*` serial devices. If you encounter `EACCES: permission denied`, add your user to the appropriate serial group and re-login (or reboot):
+
+- **Arch Linux / Manjaro** (`uucp` group):
+  ```bash
+  sudo usermod -aG uucp "$USER"
+  ```
+- **Ubuntu / Debian / Fedora** (`dialout` group):
+  ```bash
+  sudo usermod -aG dialout "$USER"
+  ```
+
+If ModemManager interferes with newly plugged Quectel modems, ensure your udev rules set `ENV{ID_MM_DEVICE_IGNORE}="1"` for `ATTRS{idVendor}=="2c7c"` where appropriate.
+
+## Usage
+
+1. Open the **QuecPython** icon in the VS Code Activity Bar.
+2. Under **Devices & Ports**, click **Connect REPL Port** on your module's REPL interface (for EC800M-CN `2c7c:6002` on Linux, typically `if20` / `/dev/ttyUSB3`).
+3. Optionally click **Connect AT Port** on the AT interface (typically `if03` / `/dev/ttyUSB1`).
+4. Browse `/usr` in **Device File System**, run Python scripts directly from the editor title bar, or run **QuecPython: Sync Workspace to /usr**.
+5. Run **QuecPython: Init Project** or **QuecPython: Configure IntelliSense Stubs** to enable Pylance autocomplete for QuecPython modules.
+
+## Development
+
+```bash
+pnpm install
+pnpm run typecheck
+pnpm test
+pnpm run build
+pnpm run package
+```
+
+## License
+
+[MIT](LICENSE)

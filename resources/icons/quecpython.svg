@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Microchip body -->
+  <rect x="6" y="6" width="12" height="12" rx="2" />
+  <!-- Top pins -->
+  <path d="M9 3v3M12 3v3M15 3v3" />
+  <!-- Bottom pins -->
+  <path d="M9 18v3M12 18v3M15 18v3" />
+  <!-- Left pins -->
+  <path d="M3 9h3M3 12h3M3 15h3" />
+  <!-- Right pins -->
+  <path d="M18 9h3M18 12h3M18 15h3" />
+  <!-- Stylized Q / signal core inside chip -->
+  <circle cx="11.5" cy="11.5" r="2.6" />
+  <path d="M13.4 13.4L15.2 15.2" />
+</svg>

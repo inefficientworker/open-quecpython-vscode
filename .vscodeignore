@@ -1,0 +1,15 @@
+src/**
+test/**
+.vscode/**
+.vscode-test/**
+tsconfig.json
+esbuild.mjs
+vitest.config.ts
+.gitignore
+.npmrc
+pnpm-lock.yaml
+pnpm-workspace.yaml
+*.vsix
+*.tsbuildinfo
+**/*.map
+node_modules/**

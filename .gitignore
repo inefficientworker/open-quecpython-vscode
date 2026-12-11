@@ -1,0 +1,8 @@
+node_modules/
+dist/
+prebuilds/
+*.vsix
+.vscode-test/
+*.log
+.DS_Store
+coverage/
