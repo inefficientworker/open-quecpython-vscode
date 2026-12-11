@@ -2,6 +2,7 @@ src/**
 test/**
 .vscode/**
 .vscode-test/**
+.github/**
 tsconfig.json
 esbuild.mjs
 vitest.config.ts
