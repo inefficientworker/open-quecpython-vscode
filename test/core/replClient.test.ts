@@ -252,4 +252,92 @@ describe('AdaptiveReplClient', () => {
 
     await session.close();
   });
+
+  it('does not cache friendly mode when an unresponsive device times out during auto detection', async () => {
+    const device = new MockQuecPythonDevice({ supportsRawRepl: true });
+    device.unresponsive = true;
+    const session = new SerialSession(device);
+    await session.open();
+
+    const repl = new AdaptiveReplClient(session, {
+      mode: 'auto',
+      rawProbeTimeoutMs: 60,
+      commandTimeoutMs: 120,
+    });
+
+    await expect(repl.exec("print('busy')")).rejects.toThrow('Timed out');
+    expect(repl.getActiveMode()).toBeUndefined();
+
+    // Once the device becomes responsive again, auto mode still detects and uses Raw REPL
+    device.unresponsive = false;
+    const res = await repl.exec("print('recovered')");
+    expect(res.success).toBe(true);
+    expect(res.modeUsed).toBe('raw');
+    expect(res.stdout).toBe('recovered\n');
+    expect(repl.getActiveMode()).toBe('raw');
+
+    await session.close();
+  });
+
+  it('keeps detected raw mode and fails fast without friendly fallback when device later becomes busy', async () => {
+    const device = new MockQuecPythonDevice({ supportsRawRepl: true });
+    const session = new SerialSession(device);
+    await session.open();
+
+    const repl = new AdaptiveReplClient(session, {
+      mode: 'auto',
+      rawProbeTimeoutMs: 80,
+      commandTimeoutMs: 1000,
+    });
+
+    const first = await repl.exec("print('ok')");
+    expect(first.modeUsed).toBe('raw');
+    expect(repl.getActiveMode()).toBe('raw');
+
+    device.unresponsive = true;
+    const startedAt = Date.now();
+    await expect(repl.exec("print('blocked')")).rejects.toThrow('did not respond to Raw REPL');
+    const elapsedMs = Date.now() - startedAt;
+
+    // Must not downgrade to friendly mode or wait for the 1000ms friendly timeout
+    expect(repl.getActiveMode()).toBe('raw');
+    expect(elapsedMs).toBeLessThan(600);
+
+    await session.close();
+  });
+
+  it('allows interactive Ctrl-C to bypass the exclusive mutex immediately', async () => {
+    const device = new MockQuecPythonDevice({ supportsRawRepl: true });
+    const session = new SerialSession(device);
+    await session.open();
+
+    let releaseExclusive!: () => void;
+    const exclusiveDone = session.runExclusive(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseExclusive = resolve;
+        }),
+    );
+
+    // Wait a tick for exclusive lock acquisition
+    await new Promise((r) => setTimeout(r, 10));
+    expect(session.isExclusive).toBe(true);
+
+    // Normal interactive input queues behind the mutex
+    let normalSent = false;
+    const normalWrite = session.writeInteractive('x').then(() => {
+      normalSent = true;
+    });
+
+    // Ctrl-C must bypass the mutex immediately
+    await session.writeInteractive('\x03');
+    expect(device.receivedWrites).toContain('\x03');
+    expect(normalSent).toBe(false);
+
+    releaseExclusive();
+    await Promise.all([exclusiveDone, normalWrite]);
+    expect(normalSent).toBe(true);
+
+    await session.close();
+  });
 });

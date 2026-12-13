@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { DeviceFsClient } from '../../core/deviceFsClient.js';
 import { DeviceFileEntry } from '../../core/types.js';
 import { ConnectionManager } from '../connectionManager.js';
 
@@ -58,11 +59,17 @@ export class DeviceFsTreeProvider
   public readonly onDidChangeTreeData = this.changeEmitter.event;
   private readonly subscription: vscode.Disposable;
   private currentRoot: string;
+  private activeFsClient: DeviceFsClient | undefined;
+  private readonly inFlightLists = new Map<string, Promise<DeviceFsTreeItem[]>>();
 
   constructor(connectionManager: ConnectionManager) {
     this.connectionManager = connectionManager;
     this.currentRoot = connectionManager.getSettings().defaultRemoteRoot;
     this.subscription = this.connectionManager.onDidChangeConnection(() => {
+      if (this.connectionManager.getFsClient() !== this.activeFsClient) {
+        this.inFlightLists.clear();
+        this.activeFsClient = this.connectionManager.getFsClient();
+      }
       this.refresh();
     });
   }
@@ -88,21 +95,43 @@ export class DeviceFsTreeProvider
   public async getChildren(element?: DeviceFsTreeItem): Promise<DeviceFsTreeItem[]> {
     const fsClient = this.connectionManager.getFsClient();
     if (!fsClient || !this.connectionManager.isReplConnected) {
+      this.inFlightLists.clear();
+      this.activeFsClient = undefined;
       return [];
+    }
+
+    if (this.activeFsClient !== fsClient) {
+      this.inFlightLists.clear();
+      this.activeFsClient = fsClient;
     }
 
     const targetDir = element ? element.entry.path : this.currentRoot;
-    try {
-      const entries = await fsClient.listDir(targetDir);
-      return entries.map((entry) => new DeviceFsTreeItem(entry));
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to list ${targetDir}: ${msg}`);
-      return [];
+    const existing = this.inFlightLists.get(targetDir);
+    if (existing) {
+      return existing;
     }
+
+    const listPromise = fsClient
+      .listDir(targetDir)
+      .then((entries) => entries.map((entry) => new DeviceFsTreeItem(entry)))
+      .catch((err) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        void vscode.window.showErrorMessage(`Failed to list ${targetDir}: ${msg}`);
+        return [];
+      })
+      .finally(() => {
+        if (this.inFlightLists.get(targetDir) === listPromise) {
+          this.inFlightLists.delete(targetDir);
+        }
+      });
+
+    this.inFlightLists.set(targetDir, listPromise);
+    return listPromise;
   }
 
   public dispose(): void {
+    this.inFlightLists.clear();
+    this.activeFsClient = undefined;
     this.subscription.dispose();
     this.changeEmitter.dispose();
   }

@@ -243,7 +243,6 @@ export function activate(context: vscode.ExtensionContext): void {
         },
       );
       replTerminalManager.openOrShow(true);
-      deviceFsProvider.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       void vscode.window.showErrorMessage(`Failed to connect REPL (${portPath}): ${msg}`);

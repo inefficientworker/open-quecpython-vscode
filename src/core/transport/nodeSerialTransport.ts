@@ -32,6 +32,82 @@ export function formatSerialError(portPath: string, error: unknown): Error {
   return err;
 }
 
+export interface WritableDrainablePort {
+  readonly isOpen: boolean;
+  write(data: Buffer, callback?: (err?: Error | null) => void): unknown;
+  drain(callback?: (err?: Error | null) => void): unknown;
+  once(event: 'close', listener: () => void): unknown;
+  off(event: 'close', listener: () => void): unknown;
+}
+
+export function writeAndDrainPort(
+  port: WritableDrainablePort,
+  portPath: string,
+  payload: Buffer,
+): Promise<void> {
+  if (!port.isOpen) {
+    return Promise.reject(new Error(`Cannot write to closed serial port ${portPath}`));
+  }
+
+  return new Promise<void>((resolve, reject) => {
+    let settled = false;
+
+    const cleanup = () => {
+      port.off('close', onClose);
+    };
+
+    const finishResolve = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      resolve();
+    };
+
+    const finishReject = (err: unknown) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup();
+      reject(formatSerialError(portPath, err));
+    };
+
+    const onClose = () => {
+      finishReject(new Error(`Serial port ${portPath} closed during write`));
+    };
+
+    port.once('close', onClose);
+
+    port.write(payload, (writeErr) => {
+      if (settled) {
+        return;
+      }
+      if (writeErr) {
+        finishReject(writeErr);
+        return;
+      }
+      // @serialport/stream's drain() queues on `once('open')` if the port closed
+      // between write() and drain(), which would otherwise leave this Promise hanging forever.
+      if (!port.isOpen) {
+        finishReject(new Error(`Serial port ${portPath} closed before drain`));
+        return;
+      }
+      port.drain((drainErr) => {
+        if (settled) {
+          return;
+        }
+        if (drainErr) {
+          finishReject(drainErr);
+          return;
+        }
+        finishResolve();
+      });
+    });
+  });
+}
+
 export class NodeSerialTransport implements SerialTransport {
   private readonly options: PortOpenOptions;
   private port: SerialPort | undefined;
@@ -169,22 +245,7 @@ export class NodeSerialTransport implements SerialTransport {
     }
 
     const payload = typeof data === 'string' ? Buffer.from(data, 'utf8') : Buffer.from(data);
-
-    await new Promise<void>((resolve, reject) => {
-      current.write(payload, (writeErr) => {
-        if (writeErr) {
-          reject(formatSerialError(this.options.path, writeErr));
-          return;
-        }
-        current.drain((drainErr) => {
-          if (drainErr) {
-            reject(formatSerialError(this.options.path, drainErr));
-            return;
-          }
-          resolve();
-        });
-      });
-    });
+    await writeAndDrainPort(current, this.options.path, payload);
   }
 
   public async setSignals(signals: { dtr?: boolean; rts?: boolean }): Promise<void> {

@@ -2,6 +2,19 @@ import { AsyncMutex } from './mutex.js';
 import { SerialTransport } from './types.js';
 
 const MAX_BUFFER_CHARS = 512 * 1024;
+const CTRL_C_BYTE = 0x03;
+
+function containsInterruptByte(data: string | Uint8Array): boolean {
+  if (typeof data === 'string') {
+    return data.includes('\x03');
+  }
+  for (let i = 0; i < data.byteLength; i += 1) {
+    if (data[i] === CTRL_C_BYTE) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Wraps a SerialTransport with exclusive protocol locking and an accumulation
@@ -92,8 +105,9 @@ export class SerialSession {
   }
 
   public async writeInteractive(data: string | Uint8Array): Promise<void> {
-    if (this.exclusiveDepth > 0) {
-      // Wait for ongoing protocol transaction to finish before forwarding interactive input
+    if (this.exclusiveDepth > 0 && !containsInterruptByte(data)) {
+      // Wait for ongoing protocol transaction to finish before forwarding normal interactive input.
+      // Ctrl-C interrupts bypass the mutex so users can break out of a hung device script immediately.
       await this.mutex.runExclusive(async () => {
         await this.transport.write(data);
       });

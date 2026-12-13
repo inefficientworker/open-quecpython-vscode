@@ -24,6 +24,7 @@ export class MockQuecPythonDevice implements SerialTransport {
   public chunkEmitSize: number;
   public ctrlBDelayMs: number;
   public ctrlBBanner: string;
+  public unresponsive = false;
 
   public readonly files = new Map<string, Uint8Array>();
   public readonly dirs = new Set<string>(['/', '/usr']);
@@ -213,6 +214,9 @@ export class MockQuecPythonDevice implements SerialTransport {
   }
 
   private handleReplInput(text: string): void {
+    if (this.unresponsive) {
+      return;
+    }
     for (let i = 0; i < text.length; i += 1) {
       const ch = text[i];
 

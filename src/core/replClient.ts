@@ -144,12 +144,19 @@ export class AdaptiveReplClient {
         return this.execFriendlyInternal(code, timeoutMs, signal);
       }
 
-      if (this.mode === 'raw') {
-        const probeTimeout = timeoutMs > 0 ? timeoutMs : this.defaultTimeoutMs;
+      if (this.mode === 'raw' || this.detectedMode === 'raw') {
+        const probeTimeout =
+          this.mode === 'raw'
+            ? timeoutMs > 0
+              ? timeoutMs
+              : this.defaultTimeoutMs
+            : timeoutMs > 0
+              ? Math.min(timeoutMs, this.rawProbeTimeoutMs)
+              : this.rawProbeTimeoutMs;
         return this.execRawInternal(code, timeoutMs, probeTimeout, signal, onStdout);
       }
 
-      // Auto mode: attempt Raw REPL first, fall back to Friendly REPL if unsupported
+      // Auto mode (first detection): attempt Raw REPL first, fall back to Friendly REPL if unsupported
       try {
         const probeTimeout =
           timeoutMs > 0 ? Math.min(timeoutMs, this.rawProbeTimeoutMs) : this.rawProbeTimeoutMs;
@@ -164,11 +171,14 @@ export class AdaptiveReplClient {
         return result;
       } catch (err) {
         if (err instanceof RawReplUnsupportedError) {
-          this.detectedMode = 'friendly';
           await this.session.write(CTRL_B + '\r' + CTRL_C + CTRL_C);
           await this.session.waitForIdle(60, 250);
           this.session.clearBuffer();
-          return this.execFriendlyInternal(code, timeoutMs, signal);
+          const result = await this.execFriendlyInternal(code, timeoutMs, signal);
+          // Only cache friendly mode once Friendly REPL actually responds;
+          // if the device was simply busy/unresponsive, keep mode undetected.
+          this.detectedMode = 'friendly';
+          return result;
         }
         throw err;
       }
@@ -233,7 +243,7 @@ export class AdaptiveReplClient {
         throw err;
       }
       throw new RawReplUnsupportedError(
-        `Device on ${this.session.path} did not respond to Raw REPL (Ctrl-A)`,
+        `Device on ${this.session.path} did not respond to Raw REPL (Ctrl-A). The device may be busy running a script — try interrupting (Ctrl-C) or resetting the module.`,
       );
     }
 
