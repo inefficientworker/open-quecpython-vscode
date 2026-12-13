@@ -62,23 +62,76 @@ function isLikelyBinary(bytes: Uint8Array): boolean {
   return false;
 }
 
-function logReplResult(
-  output: vscode.OutputChannel,
+async function runScriptWithProgress(
+  outputChannel: vscode.OutputChannel,
   label: string,
-  result: ReplExecutionResult,
-): void {
-  output.appendLine(`--- ${label} (${result.modeUsed} REPL) ---`);
-  if (result.stdout.length > 0) {
-    output.appendLine(result.stdout.endsWith('\n') ? result.stdout.slice(0, -1) : result.stdout);
+  progressTitle: string,
+  runner: (options: {
+    timeoutMs: number;
+    signal: AbortSignal;
+    onStdout: (chunk: string) => void;
+  }) => Promise<ReplExecutionResult>,
+): Promise<void> {
+  let streamedAny = false;
+
+  outputChannel.appendLine(`--- ${label} ---`);
+  outputChannel.show(true);
+
+  try {
+    const result = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: progressTitle,
+        cancellable: true,
+      },
+      async (_progress, token) => {
+        const controller = new AbortController();
+        const sub = token.onCancellationRequested(() => {
+          controller.abort();
+        });
+        try {
+          return await runner({
+            timeoutMs: 0,
+            signal: controller.signal,
+            onStdout: (chunk) => {
+              streamedAny = true;
+              outputChannel.append(chunk);
+            },
+          });
+        } finally {
+          sub.dispose();
+        }
+      },
+    );
+
+    if (!streamedAny && result.stdout.length > 0) {
+      outputChannel.appendLine(
+        result.stdout.endsWith('\n') ? result.stdout.slice(0, -1) : result.stdout,
+      );
+    } else if (streamedAny && result.stdout.length > 0 && !result.stdout.endsWith('\n')) {
+      outputChannel.append('\n');
+    }
+    if (result.stderr.length > 0) {
+      outputChannel.appendLine('[stderr]');
+      outputChannel.appendLine(
+        result.stderr.endsWith('\n') ? result.stderr.slice(0, -1) : result.stderr,
+      );
+    }
+    if (result.stdout.length === 0 && result.stderr.length === 0) {
+      outputChannel.appendLine('(no output)');
+    }
+
+    if (!result.success) {
+      void vscode.window.showErrorMessage(`Execution of ${label} raised an error (see Output).`);
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      outputChannel.appendLine('\n[Cancelled by user]');
+      return;
+    }
+    const msg = err instanceof Error ? err.message : String(err);
+    void vscode.window.showErrorMessage(`Failed to run ${label}: ${msg}`);
   }
-  if (result.stderr.length > 0) {
-    output.appendLine('[stderr]');
-    output.appendLine(result.stderr.endsWith('\n') ? result.stderr.slice(0, -1) : result.stderr);
-  }
-  if (result.stdout.length === 0 && result.stderr.length === 0) {
-    output.appendLine('(no output)');
-  }
-  output.show(true);
 }
 
 async function pickSerialPort(
@@ -343,22 +396,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
     const code = editor.document.getText();
     const fileName = path.basename(editor.document.fileName || 'script.py');
-    try {
-      const result = await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: `Running ${fileName} on device...`,
-        },
-        async () => client.exec(code),
-      );
-      logReplResult(outputChannel, `Run ${fileName}`, result);
-      if (!result.success) {
-        void vscode.window.showErrorMessage(`Execution of ${fileName} raised an error (see Output).`);
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to run ${fileName}: ${msg}`);
-    }
+    await runScriptWithProgress(
+      outputChannel,
+      fileName,
+      `Running ${fileName} on device...`,
+      (opts) => client.exec(code, opts),
+    );
   });
 
   register('openQuecPython.runSelection', async () => {
@@ -382,16 +425,12 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
 
-    try {
-      const result = await client.exec(code);
-      logReplResult(outputChannel, 'Run Selection', result);
-      if (!result.success) {
-        void vscode.window.showErrorMessage('Selection execution raised an error (see Output).');
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to run selection: ${msg}`);
-    }
+    await runScriptWithProgress(
+      outputChannel,
+      'Selection',
+      'Running selection on device...',
+      (opts) => client.exec(code, opts),
+    );
   });
 
   register('openQuecPython.uploadActiveFile', async (uriArg?: unknown) => {
@@ -818,22 +857,12 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
 
-    try {
-      const result = await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: `Running ${remotePath} on device...`,
-        },
-        async () => client.runFile(remotePath),
-      );
-      logReplResult(outputChannel, `Run ${remotePath}`, result);
-      if (!result.success) {
-        void vscode.window.showErrorMessage(`Execution of ${remotePath} raised an error (see Output).`);
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to run ${remotePath}: ${msg}`);
-    }
+    await runScriptWithProgress(
+      outputChannel,
+      remotePath,
+      `Running ${remotePath} on device...`,
+      (opts) => client.runFile(remotePath, opts),
+    );
   });
 
   register('openQuecPython.createDeviceDir', async (item?: unknown) => {

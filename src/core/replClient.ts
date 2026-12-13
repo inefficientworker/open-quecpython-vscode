@@ -7,6 +7,13 @@ export interface ReplClientOptions {
   rawProbeTimeoutMs?: number;
 }
 
+export interface ReplExecOptions {
+  /** Execution timeout in ms. Set to 0 for no timeout (wait until completion or signal abort). */
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  onStdout?: (chunk: string) => void;
+}
+
 const CTRL_A = '\x01';
 const CTRL_B = '\x02';
 const CTRL_C = '\x03';
@@ -102,6 +109,10 @@ export class AdaptiveReplClient {
   }
 
   public async interrupt(): Promise<void> {
+    if (this.session.isExclusive) {
+      await this.session.write('\r' + CTRL_C + CTRL_C);
+      return;
+    }
     await this.session.runExclusive(async () => {
       await this.session.write('\r' + CTRL_C + CTRL_C);
       await this.session.waitForIdle(60, 250);
@@ -121,27 +132,33 @@ export class AdaptiveReplClient {
 
   public async exec(
     code: string,
-    options: { timeoutMs?: number } = {},
+    options: ReplExecOptions = {},
   ): Promise<ReplExecutionResult> {
     const timeoutMs = options.timeoutMs ?? this.defaultTimeoutMs;
+    const { signal, onStdout } = options;
 
     return this.session.runExclusive(async () => {
       const effectiveMode = this.resolveTargetMode();
 
       if (effectiveMode === 'friendly') {
-        return this.execFriendlyInternal(code, timeoutMs);
+        return this.execFriendlyInternal(code, timeoutMs, signal);
       }
 
       if (this.mode === 'raw') {
-        return this.execRawInternal(code, timeoutMs, timeoutMs);
+        const probeTimeout = timeoutMs > 0 ? timeoutMs : this.defaultTimeoutMs;
+        return this.execRawInternal(code, timeoutMs, probeTimeout, signal, onStdout);
       }
 
       // Auto mode: attempt Raw REPL first, fall back to Friendly REPL if unsupported
       try {
+        const probeTimeout =
+          timeoutMs > 0 ? Math.min(timeoutMs, this.rawProbeTimeoutMs) : this.rawProbeTimeoutMs;
         const result = await this.execRawInternal(
           code,
           timeoutMs,
-          Math.min(timeoutMs, this.rawProbeTimeoutMs),
+          probeTimeout,
+          signal,
+          onStdout,
         );
         this.detectedMode = 'raw';
         return result;
@@ -151,7 +168,7 @@ export class AdaptiveReplClient {
           await this.session.write(CTRL_B + '\r' + CTRL_C + CTRL_C);
           await this.session.waitForIdle(60, 250);
           this.session.clearBuffer();
-          return this.execFriendlyInternal(code, timeoutMs);
+          return this.execFriendlyInternal(code, timeoutMs, signal);
         }
         throw err;
       }
@@ -160,7 +177,7 @@ export class AdaptiveReplClient {
 
   public async runFile(
     remotePath: string,
-    options: { timeoutMs?: number } = {},
+    options: ReplExecOptions = {},
   ): Promise<ReplExecutionResult> {
     const escapedPath = toPythonStringLiteral(remotePath);
     const code = `with open(${escapedPath}, 'r') as _qpy_f:\n    exec(_qpy_f.read(), {'__name__': '__main__'})\n`;
@@ -195,6 +212,8 @@ export class AdaptiveReplClient {
     code: string,
     timeoutMs: number,
     probeTimeoutMs: number,
+    signal?: AbortSignal,
+    onStdout?: (chunk: string) => void,
   ): Promise<ReplExecutionResult> {
     await this.session.write('\r' + CTRL_C + CTRL_C);
     await this.session.waitForIdle(50, 200);
@@ -208,24 +227,40 @@ export class AdaptiveReplClient {
           return false;
         }
         return buf.indexOf('>', idx) !== -1;
-      }, probeTimeoutMs, 'Raw REPL banner');
-    } catch {
+      }, probeTimeoutMs, 'Raw REPL banner', signal);
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw err;
+      }
       throw new RawReplUnsupportedError(
         `Device on ${this.session.path} did not respond to Raw REPL (Ctrl-A)`,
       );
     }
 
+    let execCompleted = false;
     try {
       this.session.clearBuffer();
       await this.writeChunked(code);
       await this.session.write(CTRL_D);
 
+      let streamedOffset = -1;
       const response = await this.session.waitForCondition((buf) => {
         const okIdx = buf.indexOf('OK');
         if (okIdx === -1) {
           return false;
         }
         const firstEot = buf.indexOf(CTRL_D, okIdx + 2);
+        if (onStdout) {
+          const stdoutStart = okIdx + 2;
+          const stdoutEnd = firstEot === -1 ? buf.length : firstEot;
+          if (streamedOffset < stdoutStart) {
+            streamedOffset = stdoutStart;
+          }
+          if (stdoutEnd > streamedOffset) {
+            onStdout(normalizeLineEndings(buf.slice(streamedOffset, stdoutEnd)));
+            streamedOffset = stdoutEnd;
+          }
+        }
         if (firstEot === -1) {
           return false;
         }
@@ -234,7 +269,8 @@ export class AdaptiveReplClient {
           return false;
         }
         return buf.indexOf('>', secondEot + 1) !== -1;
-      }, timeoutMs, 'Raw REPL execution result');
+      }, timeoutMs, 'Raw REPL execution result', signal);
+      execCompleted = true;
 
       const okIdx = response.indexOf('OK');
       const firstEot = response.indexOf(CTRL_D, okIdx + 2);
@@ -250,10 +286,37 @@ export class AdaptiveReplClient {
         modeUsed: 'raw',
       };
     } finally {
-      // Return to Friendly REPL so interactive terminal stays usable
+      // Return to Friendly REPL so interactive terminal stays usable,
+      // and consume the Friendly REPL welcome banner while still exclusive.
       try {
-        await this.session.write(CTRL_B);
-        await this.session.waitForIdle(40, 150);
+        let alreadyFriendly = false;
+        if (!execCompleted && this.session.isOpen) {
+          this.session.clearBuffer();
+          await this.session.write(CTRL_C + CTRL_C);
+          try {
+            const interrupted = await this.session.waitForCondition(
+              (buf) => buf.includes(CTRL_D + '>') || buf.includes('>>> '),
+              1000,
+              'Raw REPL interrupt prompt',
+            );
+            alreadyFriendly = interrupted.includes('>>> ');
+          } catch {
+            // Best-effort interrupt before exiting Raw REPL
+          }
+        }
+        if (!alreadyFriendly && this.session.isOpen) {
+          this.session.clearBuffer();
+          await this.session.write(CTRL_B);
+          try {
+            await this.session.waitForCondition(
+              (buf) => buf.includes('>>> '),
+              600,
+              'Friendly REPL prompt',
+            );
+          } catch {
+            await this.session.waitForIdle(40, 150);
+          }
+        }
       } catch {
         // Ignore cleanup errors if port closed
       }
@@ -264,6 +327,7 @@ export class AdaptiveReplClient {
   private async execFriendlyInternal(
     code: string,
     timeoutMs: number,
+    signal?: AbortSignal,
   ): Promise<ReplExecutionResult> {
     await this.session.write('\r' + CTRL_C + CTRL_C);
     await this.session.waitForIdle(50, 200);
@@ -282,97 +346,123 @@ export class AdaptiveReplClient {
     const codeLiteral = toPythonStringLiteral(code);
 
     // Try MicroPython Paste Mode (Ctrl-E) first
+    const pasteProbeTimeout = timeoutMs > 0 ? Math.min(timeoutMs, 450) : 450;
     await this.session.write(CTRL_E);
     let pasteSupported = false;
     try {
       await this.session.waitForCondition(
         (buf) => buf.includes('paste mode') || buf.includes('=== '),
-        Math.min(timeoutMs, 450),
+        pasteProbeTimeout,
         'Paste mode prompt',
+        signal,
       );
       pasteSupported = true;
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw err;
+      }
       pasteSupported = false;
     }
 
-    if (pasteSupported) {
+    let execCompleted = false;
+    try {
+      if (pasteSupported) {
+        this.session.clearBuffer();
+        const scriptLines = [
+          `print(${beginExpr})`,
+          'try:',
+          `    exec(${codeLiteral}, globals())`,
+          'except BaseException as _qpy_e:',
+          `    print(${errExpr})`,
+          '    try:',
+          '        import sys',
+          '        sys.print_exception(_qpy_e)',
+          '    except Exception:',
+          '        print(repr(_qpy_e))',
+          'finally:',
+          `    print(${endExpr})`,
+        ];
+        await this.writeChunked(scriptLines.join('\r\n') + '\r\n');
+        await this.session.write(CTRL_D);
+
+        const raw = await this.session.waitForCondition(
+          (buf) => buf.includes(endMarker),
+          timeoutMs,
+          'Friendly Paste REPL completion',
+          signal,
+        );
+        execCompleted = true;
+        return this.parseSentinelOutput(raw, beginMarker, errMarker, endMarker);
+      }
+
+      // Fallback: single-line interactive REPL execution
+      await this.session.write('\r' + CTRL_C + CTRL_C);
+      await this.session.waitForIdle(50, 180);
       this.session.clearBuffer();
-      const scriptLines = [
-        `print(${beginExpr})`,
-        'try:',
-        `    exec(${codeLiteral}, globals())`,
-        'except BaseException as _qpy_e:',
-        `    print(${errExpr})`,
-        '    try:',
-        '        import sys',
-        '        sys.print_exception(_qpy_e)',
-        '    except Exception:',
-        '        print(repr(_qpy_e))',
-        'finally:',
-        `    print(${endExpr})`,
-      ];
-      await this.writeChunked(scriptLines.join('\r\n') + '\r\n');
-      await this.session.write(CTRL_D);
 
-      const raw = await this.session.waitForCondition(
-        (buf) => buf.includes(endMarker),
-        timeoutMs,
-        'Friendly Paste REPL completion',
+      const oneLine = `print(${beginExpr}); exec(${codeLiteral}, globals()); print(${endExpr})\r\n`;
+      await this.writeChunked(oneLine);
+
+      const raw = await this.session.waitForCondition((buf) => {
+        if (buf.includes(endMarker)) {
+          return true;
+        }
+        const bIdx = buf.indexOf(beginMarker);
+        if (bIdx === -1) {
+          return false;
+        }
+        const afterBegin = buf.slice(bIdx + beginMarker.length);
+        return afterBegin.includes('\n>>> ') || afterBegin.includes('\r>>> ');
+      }, timeoutMs, 'Friendly REPL completion', signal);
+      execCompleted = true;
+
+      if (raw.includes(endMarker)) {
+        return this.parseSentinelOutput(raw, beginMarker, errMarker, endMarker);
+      }
+
+      // Exception prevented endMarker from printing; capture output before prompt
+      const bIdx = raw.indexOf(beginMarker);
+      const startIdx = skipLeadingLineBreak(raw, bIdx + beginMarker.length);
+      let promptIdx = raw.indexOf('\r\n>>> ', startIdx);
+      if (promptIdx === -1) {
+        promptIdx = raw.indexOf('\n>>> ', startIdx);
+      }
+      const body = normalizeLineEndings(
+        promptIdx === -1 ? raw.slice(startIdx) : raw.slice(startIdx, promptIdx),
       );
-      return this.parseSentinelOutput(raw, beginMarker, errMarker, endMarker);
-    }
 
-    // Fallback: single-line interactive REPL execution
-    await this.session.write('\r' + CTRL_C + CTRL_C);
-    await this.session.waitForIdle(50, 180);
-    this.session.clearBuffer();
-
-    const oneLine = `print(${beginExpr}); exec(${codeLiteral}, globals()); print(${endExpr})\r\n`;
-    await this.writeChunked(oneLine);
-
-    const raw = await this.session.waitForCondition((buf) => {
-      if (buf.includes(endMarker)) {
-        return true;
+      const tbIdx = body.indexOf('Traceback (most recent call last):');
+      if (tbIdx !== -1) {
+        return {
+          stdout: body.slice(0, tbIdx),
+          stderr: body.slice(tbIdx).trimEnd(),
+          success: false,
+          modeUsed: 'friendly',
+        };
       }
-      const bIdx = buf.indexOf(beginMarker);
-      if (bIdx === -1) {
-        return false;
-      }
-      const afterBegin = buf.slice(bIdx + beginMarker.length);
-      return afterBegin.includes('\n>>> ') || afterBegin.includes('\r>>> ');
-    }, timeoutMs, 'Friendly REPL completion');
 
-    if (raw.includes(endMarker)) {
-      return this.parseSentinelOutput(raw, beginMarker, errMarker, endMarker);
-    }
-
-    // Exception prevented endMarker from printing; capture output before prompt
-    const bIdx = raw.indexOf(beginMarker);
-    const startIdx = skipLeadingLineBreak(raw, bIdx + beginMarker.length);
-    let promptIdx = raw.indexOf('\r\n>>> ', startIdx);
-    if (promptIdx === -1) {
-      promptIdx = raw.indexOf('\n>>> ', startIdx);
-    }
-    const body = normalizeLineEndings(
-      promptIdx === -1 ? raw.slice(startIdx) : raw.slice(startIdx, promptIdx),
-    );
-
-    const tbIdx = body.indexOf('Traceback (most recent call last):');
-    if (tbIdx !== -1) {
       return {
-        stdout: body.slice(0, tbIdx),
-        stderr: body.slice(tbIdx).trimEnd(),
+        stdout: '',
+        stderr: body.trimEnd(),
         success: false,
         modeUsed: 'friendly',
       };
+    } finally {
+      if (!execCompleted && this.session.isOpen) {
+        try {
+          this.session.clearBuffer();
+          await this.session.write('\r' + CTRL_C + CTRL_C);
+          await this.session.waitForCondition(
+            (buf) => buf.includes('>>> '),
+            1000,
+            'Friendly REPL interrupt prompt',
+          );
+        } catch {
+          // Ignore cleanup errors
+        }
+        this.session.clearBuffer();
+      }
     }
-
-    return {
-      stdout: '',
-      stderr: body.trimEnd(),
-      success: false,
-      modeUsed: 'friendly',
-    };
   }
 
   private parseSentinelOutput(

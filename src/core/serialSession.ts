@@ -136,9 +136,16 @@ export class SerialSession {
     predicate: (buffer: string) => boolean,
     timeoutMs: number,
     description = 'expected serial response',
+    signal?: AbortSignal,
   ): Promise<string> {
     if (predicate(this.buffer)) {
       return Promise.resolve(this.buffer);
+    }
+
+    if (signal?.aborted) {
+      const err = new Error(`Cancelled while waiting for ${description} on ${this.path}`);
+      err.name = 'AbortError';
+      return Promise.reject(err);
     }
 
     if (!this.transport.isOpen) {
@@ -147,12 +154,16 @@ export class SerialSession {
 
     return new Promise<string>((resolve, reject) => {
       let settled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
 
       const cleanup = () => {
-        clearTimeout(timer);
+        if (timer !== undefined) {
+          clearTimeout(timer);
+        }
         this.bufferWaiters.delete(check);
         unsubErr();
         unsubCls();
+        signal?.removeEventListener('abort', onAbort);
       };
 
       const check = () => {
@@ -184,22 +195,36 @@ export class SerialSession {
         reject(new Error(`Serial port ${this.path} closed while waiting for ${description}`));
       };
 
-      const unsubErr = this.onError(onErr);
-      const unsubCls = this.onClose(onCls);
-
-      const timer = setTimeout(() => {
+      const onAbort = () => {
         if (settled) {
           return;
         }
         settled = true;
         cleanup();
-        const preview = this.buffer.slice(-240);
-        reject(
-          new Error(
-            `Timed out after ${timeoutMs}ms waiting for ${description} on ${this.path}. Recent output: ${JSON.stringify(preview)}`,
-          ),
-        );
-      }, timeoutMs);
+        const err = new Error(`Cancelled while waiting for ${description} on ${this.path}`);
+        err.name = 'AbortError';
+        reject(err);
+      };
+
+      const unsubErr = this.onError(onErr);
+      const unsubCls = this.onClose(onCls);
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      if (timeoutMs > 0 && Number.isFinite(timeoutMs)) {
+        timer = setTimeout(() => {
+          if (settled) {
+            return;
+          }
+          settled = true;
+          cleanup();
+          const preview = this.buffer.slice(-240);
+          reject(
+            new Error(
+              `Timed out after ${timeoutMs}ms waiting for ${description} on ${this.path}. Recent output: ${JSON.stringify(preview)}`,
+            ),
+          );
+        }, timeoutMs);
+      }
 
       this.bufferWaiters.add(check);
     });

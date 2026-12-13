@@ -142,4 +142,114 @@ describe('AdaptiveReplClient', () => {
 
     await session.close();
   });
+
+  it('absorbs delayed Ctrl-B welcome banner so it does not leak into interactive REPL', async () => {
+    const device = new MockQuecPythonDevice({
+      supportsRawRepl: true,
+      ctrlBDelayMs: 80,
+      ctrlBBanner: '\r\nMicroPython v1.12 on QuecPython\r\nType "help()" for more information.\r\n>>> ',
+    });
+    const session = new SerialSession(device);
+    await session.open();
+
+    const interactiveChunks: string[] = [];
+    const decoder = new TextDecoder();
+    session.onInteractiveData((chunk) => {
+      interactiveChunks.push(decoder.decode(chunk));
+    });
+
+    const repl = new AdaptiveReplClient(session, { mode: 'auto' });
+    const res = await repl.exec("print('clean')");
+
+    expect(res.success).toBe(true);
+    expect(res.stdout).toBe('clean\n');
+
+    await new Promise((r) => setTimeout(r, 120));
+    expect(interactiveChunks.join('')).toBe('');
+
+    await session.close();
+  });
+
+  it('interrupts running script on timeout and does not leak welcome banner into interactive REPL', async () => {
+    const device = new MockQuecPythonDevice({
+      supportsRawRepl: true,
+      ctrlBDelayMs: 50,
+      ctrlBBanner: '\r\nMicroPython v1.12 on QuecPython\r\nType "help()" for more information.\r\n>>> ',
+    });
+    const session = new SerialSession(device);
+    await session.open();
+
+    const interactiveChunks: string[] = [];
+    const decoder = new TextDecoder();
+    session.onInteractiveData((chunk) => {
+      interactiveChunks.push(decoder.decode(chunk));
+    });
+
+    const repl = new AdaptiveReplClient(session, { mode: 'auto', commandTimeoutMs: 60 });
+    await expect(repl.exec('__MOCK_SLOW_STREAM__')).rejects.toThrow('Timed out');
+
+    await new Promise((r) => setTimeout(r, 180));
+    expect(interactiveChunks.join('')).toBe('');
+
+    await session.close();
+  });
+
+  it('supports timeoutMs: 0 with live onStdout streaming for long-running scripts', async () => {
+    const device = new MockQuecPythonDevice({
+      supportsRawRepl: true,
+      ctrlBDelayMs: 50,
+      ctrlBBanner: '\r\nMicroPython v1.12 on QuecPython\r\nType "help()" for more information.\r\n>>> ',
+    });
+    const session = new SerialSession(device);
+    await session.open();
+
+    const interactiveChunks: string[] = [];
+    const decoder = new TextDecoder();
+    session.onInteractiveData((chunk) => {
+      interactiveChunks.push(decoder.decode(chunk));
+    });
+
+    const streamed: string[] = [];
+    const repl = new AdaptiveReplClient(session, { mode: 'auto', commandTimeoutMs: 50 });
+    const res = await repl.exec('__MOCK_SLOW_STREAM__', {
+      timeoutMs: 0,
+      onStdout: (chunk) => streamed.push(chunk),
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.stdout).toBe('Heartbeat 1\nHeartbeat 2\n');
+    expect(streamed.join('')).toBe('Heartbeat 1\nHeartbeat 2\n');
+    expect(interactiveChunks.join('')).toBe('');
+
+    await session.close();
+  });
+
+  it('cancels long-running script cleanly via AbortSignal without leaking welcome banner', async () => {
+    const device = new MockQuecPythonDevice({
+      supportsRawRepl: true,
+      ctrlBDelayMs: 50,
+      ctrlBBanner: '\r\nMicroPython v1.12 on QuecPython\r\nType "help()" for more information.\r\n>>> ',
+    });
+    const session = new SerialSession(device);
+    await session.open();
+
+    const interactiveChunks: string[] = [];
+    const decoder = new TextDecoder();
+    session.onInteractiveData((chunk) => {
+      interactiveChunks.push(decoder.decode(chunk));
+    });
+
+    const repl = new AdaptiveReplClient(session, { mode: 'auto' });
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 60);
+
+    await expect(
+      repl.exec('__MOCK_SLOW_STREAM__', { timeoutMs: 0, signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+
+    await new Promise((r) => setTimeout(r, 150));
+    expect(interactiveChunks.join('')).toBe('');
+
+    await session.close();
+  });
 });

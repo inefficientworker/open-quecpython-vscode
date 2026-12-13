@@ -9,6 +9,8 @@ export interface MockDeviceOptions {
   echoFriendly?: boolean;
   ateEcho?: boolean;
   chunkEmitSize?: number;
+  ctrlBDelayMs?: number;
+  ctrlBBanner?: string;
 }
 
 export class MockQuecPythonDevice implements SerialTransport {
@@ -20,6 +22,8 @@ export class MockQuecPythonDevice implements SerialTransport {
   public echoFriendly: boolean;
   public ateEcho: boolean;
   public chunkEmitSize: number;
+  public ctrlBDelayMs: number;
+  public ctrlBBanner: string;
 
   public readonly files = new Map<string, Uint8Array>();
   public readonly dirs = new Set<string>(['/', '/usr']);
@@ -37,6 +41,8 @@ export class MockQuecPythonDevice implements SerialTransport {
   private openWriteChunks: Uint8Array[] = [];
   private openReadPath: string | null = null;
   private openReadOffset = 0;
+  private activeRawTimers: Array<ReturnType<typeof setTimeout>> = [];
+  private rawBusy = false;
 
   constructor(options: MockDeviceOptions = {}) {
     this.path = options.path ?? '/dev/ttyMOCK0';
@@ -46,6 +52,8 @@ export class MockQuecPythonDevice implements SerialTransport {
     this.echoFriendly = options.echoFriendly ?? true;
     this.ateEcho = options.ateEcho ?? true;
     this.chunkEmitSize = options.chunkEmitSize ?? 0;
+    this.ctrlBDelayMs = options.ctrlBDelayMs ?? 0;
+    this.ctrlBBanner = options.ctrlBBanner ?? '\r\n>>> ';
   }
 
   public async open(): Promise<void> {
@@ -53,6 +61,8 @@ export class MockQuecPythonDevice implements SerialTransport {
   }
 
   public async close(): Promise<void> {
+    this.cancelRawTimers();
+    this.rawBusy = false;
     if (!this.isOpen) {
       return;
     }
@@ -60,6 +70,13 @@ export class MockQuecPythonDevice implements SerialTransport {
     for (const listener of this.closeListeners) {
       listener();
     }
+  }
+
+  private cancelRawTimers(): void {
+    for (const t of this.activeRawTimers) {
+      clearTimeout(t);
+    }
+    this.activeRawTimers = [];
   }
 
   public async write(data: string | Uint8Array): Promise<void> {
@@ -205,7 +222,15 @@ export class MockQuecPythonDevice implements SerialTransport {
           this.mode = 'friendly';
           this.emitIncoming('\r\n>>> ');
         } else if (this.mode === 'raw') {
-          this.emitIncoming('OK\x04\x04>');
+          if (this.rawBusy) {
+            this.cancelRawTimers();
+            this.rawBusy = false;
+            this.emitIncoming(
+              '\x04Traceback (most recent call last):\r\n  File "<stdin>", line 1, in <module>\r\nKeyboardInterrupt: \r\n\x04>',
+            );
+          } else {
+            this.emitIncoming('OK\x04\x04>');
+          }
         } else {
           this.emitIncoming('\r\nKeyboardInterrupt:\r\n>>> ');
         }
@@ -225,7 +250,15 @@ export class MockQuecPythonDevice implements SerialTransport {
         if (this.mode === 'raw') {
           this.mode = 'friendly';
           this.inputAccum = '';
-          this.emitIncoming('\r\n>>> ');
+          if (this.ctrlBDelayMs > 0) {
+            setTimeout(() => {
+              if (this.isOpen) {
+                this.emitIncoming(this.ctrlBBanner);
+              }
+            }, this.ctrlBDelayMs);
+          } else {
+            this.emitIncoming(this.ctrlBBanner);
+          }
         }
         continue;
       }
@@ -243,6 +276,28 @@ export class MockQuecPythonDevice implements SerialTransport {
         if (this.mode === 'raw') {
           const code = this.inputAccum;
           this.inputAccum = '';
+          if (code.includes('__MOCK_SLOW_STREAM__')) {
+            this.rawBusy = true;
+            this.emitIncoming('OK');
+            const t1 = setTimeout(() => {
+              if (this.isOpen && this.rawBusy) {
+                this.emitIncoming('Heartbeat 1\r\n');
+              }
+            }, 40);
+            const t2 = setTimeout(() => {
+              if (this.isOpen && this.rawBusy) {
+                this.emitIncoming('Heartbeat 2\r\n');
+              }
+            }, 90);
+            const t3 = setTimeout(() => {
+              if (this.isOpen && this.rawBusy) {
+                this.rawBusy = false;
+                this.emitIncoming('\x04\x04>');
+              }
+            }, 140);
+            this.activeRawTimers.push(t1, t2, t3);
+            continue;
+          }
           const { stdout, stderr } = this.executePython(code);
           const outWire = stdout.split('\n').join('\r\n');
           const errWire = stderr.split('\n').join('\r\n');
