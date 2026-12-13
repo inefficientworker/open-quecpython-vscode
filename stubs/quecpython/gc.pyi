@@ -35,9 +35,10 @@ def isenabled() -> bool:
 
 
 @overload
-def threshold() -> int: ...
+def threshold() -> int:
+    """Query the additional GC allocation threshold."""
+    ...
 @overload
-def threshold(amount: int) -> None: ...
-def threshold(amount: int = ...) -> object:
-    """Set or query the additional GC allocation threshold."""
+def threshold(amount: int) -> None:
+    """Set the additional GC allocation threshold."""
     ...

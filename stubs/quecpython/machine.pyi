@@ -1,7 +1,7 @@
 # MIT License - Cleanroom QuecPython type stubs
 """Hardware peripheral control module for QuecPython (Pin, UART, I2C, SPI, ADC, PWM, Timer, ExtInt, WDT, RTC, LCD)."""
 
-from typing import Any, Callable, Optional, Tuple, Union
+from typing import Any, Callable, List, Optional, Tuple, Union, overload
 
 
 class Pin:
@@ -106,6 +106,12 @@ class UART:
         """Return number of bytes available to read."""
         ...
 
+    @overload
+    def read(self) -> bytes:
+        """Read all available bytes from UART."""
+        ...
+
+    @overload
     def read(self, nbytes: int) -> bytes:
         """Read up to nbytes bytes from UART."""
         ...
@@ -340,11 +346,17 @@ class RTC:
         """Create an RTC instance."""
         ...
 
+    @overload
+    def datetime(self) -> Tuple[int, int, int, int, int, int, int, int]:
+        """Get current RTC time as (year, month, day, week, hour, minute, second, microsecond)."""
+        ...
+
+    @overload
     def datetime(
         self,
-        date_time: Optional[Tuple[int, int, int, int, int, int, int, int]] = None,
-    ) -> Union[Tuple[int, int, int, int, int, int, int, int], int]:
-        """Get or set RTC time as (year, month, day, week, hour, minute, second, microsecond)."""
+        date_time: Union[Tuple[int, int, int, int, int, int, int, int], List[int]],
+    ) -> int:
+        """Set RTC time from an 8-element sequence."""
         ...
 
     def set_alarm(
@@ -372,20 +384,21 @@ class LCD:
 
     def lcd_init(
         self,
-        init_data: bytearray,
-        width: int,
-        height: int,
-        clk: int,
-        data_line: int,
-        line_num: int,
-        type: int,
-        invalid_data: bytearray,
-        display_on_data: bytearray,
-        display_off_data: bytearray,
+        init_data: Optional[bytearray] = None,
+        width: int = ...,
+        height: int = ...,
+        clk: int = ...,
+        data_line: int = ...,
+        line_num: int = ...,
+        type: int = ...,
+        invalid_data: Optional[bytearray] = None,
+        display_on_data: Optional[bytearray] = None,
+        display_off_data: Optional[bytearray] = None,
         set_brightness_data: Optional[bytearray] = None,
         interface_type: int = 0,
         spi_mode: int = 0,
         cs_gpio: int = -1,
+        *args: Any,
     ) -> int:
         """Initialize the LCD panel."""
         ...

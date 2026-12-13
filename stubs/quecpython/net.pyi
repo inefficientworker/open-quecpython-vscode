@@ -1,7 +1,7 @@
 # MIT License - Cleanroom QuecPython type stubs
 """Cellular network information and configuration module for QuecPython."""
 
-from typing import List, Tuple, Union
+from typing import List, Tuple, Union, overload
 
 
 def csqQueryPoll() -> int:
@@ -29,8 +29,17 @@ def operatorName() -> Union[Tuple[str, str, str, str], int]:
     ...
 
 
+@overload
 def getCellInfo() -> Union[Tuple[List[Tuple[int, ...]], List[Tuple[int, ...]], List[Tuple[int, ...]]], int]:
     """Get serving and neighboring cell information for GSM, UMTS, and LTE, or -1 on failure."""
+    ...
+
+
+@overload
+def getCellInfo(
+    sinr_enable: int,
+) -> Union[Tuple[List[Tuple[int, ...]], List[Tuple[int, ...]], List[Tuple[int, ...]]], int]:
+    """Get serving and neighboring cell information with optional SINR reporting flag, or -1 on failure."""
     ...
 
 

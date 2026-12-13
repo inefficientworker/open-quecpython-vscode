@@ -1,7 +1,7 @@
 # MIT License - Cleanroom QuecPython type stubs
 """BSD-style network socket module for QuecPython."""
 
-from typing import Any, List, Optional, Tuple, Union
+from typing import Any, List, Optional, Tuple, Union, overload
 
 AF_INET: int
 AF_INET6: int
@@ -42,11 +42,11 @@ class socket:
         """Connect to a remote (host, port) address."""
         ...
 
-    def send(self, bytes_data: Union[bytes, bytearray]) -> int:
+    def send(self, bytes_data: Union[bytes, bytearray, str]) -> int:
         """Send data over connected socket. Returns bytes sent."""
         ...
 
-    def sendall(self, bytes_data: Union[bytes, bytearray]) -> None:
+    def sendall(self, bytes_data: Union[bytes, bytearray, str]) -> None:
         """Send all data over connected socket."""
         ...
 
@@ -54,12 +54,40 @@ class socket:
         """Receive up to bufsize bytes from socket."""
         ...
 
-    def sendto(self, bytes_data: Union[bytes, bytearray], address: Tuple[str, int]) -> int:
+    def sendto(self, bytes_data: Union[bytes, bytearray, str], address: Tuple[str, int]) -> int:
         """Send datagram to target address."""
         ...
 
     def recvfrom(self, bufsize: int) -> Tuple[bytes, Tuple[str, int]]:
         """Receive datagram and sender address."""
+        ...
+
+    @overload
+    def read(self) -> bytes:
+        """Read all available bytes from socket stream."""
+        ...
+
+    @overload
+    def read(self, size: int) -> bytes:
+        """Read up to size bytes from socket stream."""
+        ...
+
+    @overload
+    def readinto(self, buf: bytearray) -> Optional[int]:
+        """Read bytes into buf from socket stream."""
+        ...
+
+    @overload
+    def readinto(self, buf: bytearray, nbytes: int) -> Optional[int]:
+        """Read up to nbytes bytes into buf from socket stream."""
+        ...
+
+    def readline(self) -> bytes:
+        """Read a line from socket stream."""
+        ...
+
+    def write(self, buf: Union[bytes, bytearray, str]) -> int:
+        """Write buffer to socket stream."""
         ...
 
     def setsockopt(self, level: int, optname: int, value: Union[int, bytes]) -> None:

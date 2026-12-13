@@ -37,26 +37,66 @@ def request(
     ...
 
 
-def get(url: str, **kwargs: Any) -> Response:
+def get(
+    url: str,
+    data: Optional[Union[bytes, str]] = None,
+    headers: Optional[Dict[str, str]] = None,
+    decode: bool = True,
+    sizeof: int = 255,
+    ssl_params: Optional[Dict[str, Any]] = None,
+    **kwargs: Any,
+) -> Response:
     """Send an HTTP GET request."""
     ...
 
 
-def post(url: str, **kwargs: Any) -> Response:
+def post(
+    url: str,
+    data: Optional[Union[bytes, str]] = None,
+    headers: Optional[Dict[str, str]] = None,
+    decode: bool = True,
+    sizeof: int = 255,
+    ssl_params: Optional[Dict[str, Any]] = None,
+    **kwargs: Any,
+) -> Response:
     """Send an HTTP POST request."""
     ...
 
 
-def put(url: str, **kwargs: Any) -> Response:
+def put(
+    url: str,
+    data: Optional[Union[bytes, str]] = None,
+    headers: Optional[Dict[str, str]] = None,
+    decode: bool = True,
+    sizeof: int = 255,
+    ssl_params: Optional[Dict[str, Any]] = None,
+    **kwargs: Any,
+) -> Response:
     """Send an HTTP PUT request."""
     ...
 
 
-def delete(url: str, **kwargs: Any) -> Response:
+def delete(
+    url: str,
+    data: Optional[Union[bytes, str]] = None,
+    headers: Optional[Dict[str, str]] = None,
+    decode: bool = True,
+    sizeof: int = 255,
+    ssl_params: Optional[Dict[str, Any]] = None,
+    **kwargs: Any,
+) -> Response:
     """Send an HTTP DELETE request."""
     ...
 
 
-def head(url: str, **kwargs: Any) -> Response:
+def head(
+    url: str,
+    data: Optional[Union[bytes, str]] = None,
+    headers: Optional[Dict[str, str]] = None,
+    decode: bool = True,
+    sizeof: int = 255,
+    ssl_params: Optional[Dict[str, Any]] = None,
+    **kwargs: Any,
+) -> Response:
     """Send an HTTP HEAD request."""
     ...

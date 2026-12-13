@@ -1,9 +1,16 @@
 # MIT License - Cleanroom QuecPython type stubs
 """Cellular data call (PDP context) management module for QuecPython."""
 
-from typing import Any, Callable, Tuple, Union
+from typing import Any, Callable, Tuple, Union, overload
 
 
+@overload
+def start(profileIdx: int) -> int:
+    """Activate a preconfigured PDP context data call. Returns 0 on success, -1 on failure."""
+    ...
+
+
+@overload
 def start(
     profileIdx: int,
     ipType: int,
@@ -11,6 +18,7 @@ def start(
     username: str,
     password: str,
     authType: int,
+    flag: int = 0,
 ) -> int:
     """Configure and activate a PDP context data call. Returns 0 on success, -1 on failure."""
     ...

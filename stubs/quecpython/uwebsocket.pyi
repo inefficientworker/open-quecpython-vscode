@@ -27,7 +27,7 @@ class Websocket:
         """Set socket receive timeout in seconds."""
         ...
 
-    def close(self) -> None:
+    def close(self, code: int = ..., reason: str = ...) -> None:
         """Close the WebSocket connection."""
         ...
 

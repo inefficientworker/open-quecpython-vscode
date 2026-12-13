@@ -1,7 +1,7 @@
 # MIT License - Cleanroom QuecPython type stubs
 """Filesystem convenience helpers for QuecPython."""
 
-from typing import Any
+from typing import Any, Optional
 
 
 class FileNotFoundError(OSError):
@@ -33,8 +33,8 @@ def path_getsize(path: str) -> int:
     ...
 
 
-def touch(path: str) -> None:
-    """Create an empty file or update an existing one."""
+def touch(path: str, data: Optional[Any] = None) -> int:
+    """Create a file or update its contents (e.g. JSON data)."""
     ...
 
 

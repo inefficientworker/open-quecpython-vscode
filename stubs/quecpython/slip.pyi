@@ -1,14 +1,30 @@
 # MIT License - Cleanroom QuecPython type stubs
 """SLIP (Serial Line Internet Protocol) network interface module for QuecPython."""
 
-from typing import List, Tuple
+from typing import List, Tuple, overload
 
 SLIP_INNER: int
 SLIP_OUTER: int
 
 
+@overload
 def construct(uart_no: int, mode: int = ..., baudrate: int = 115200) -> int:
     """Construct a SLIP network interface over UART."""
+    ...
+
+
+@overload
+def construct(
+    uart_no: int,
+    mode: int,
+    ip: str,
+    baudrate: int = 115200,
+    databits: int = 8,
+    parity: int = 0,
+    stopbits: int = 1,
+    flowctl: int = 0,
+) -> int:
+    """Construct a SLIP network interface over UART with explicit IP and UART parameters."""
     ...
 
 

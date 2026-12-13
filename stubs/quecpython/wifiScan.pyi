@@ -60,7 +60,7 @@ def setCfgParam(
     round: int,
     max_nums: int,
     scan_time: int,
-    priority: int,
+    priority: int = ...,
 ) -> int:
     """Configure Wi-Fi scan parameters."""
     ...

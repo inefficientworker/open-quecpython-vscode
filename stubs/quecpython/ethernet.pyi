@@ -1,7 +1,7 @@
 # MIT License - Cleanroom QuecPython type stubs
 """Ethernet NIC driver module (W5500) for QuecPython."""
 
-from typing import List, Tuple, Union
+from typing import List, Tuple, Union, overload
 
 
 class W5500:
@@ -22,8 +22,14 @@ class W5500:
         """Initialize W5500 Ethernet controller."""
         ...
 
-    def set_addr(self, addr: Tuple[str, str, str]) -> int:
+    @overload
+    def set_addr(self, ip: str, subnet: str, gateway: str) -> int:
         """Configure static IPv4 (ip, subnet, gateway)."""
+        ...
+
+    @overload
+    def set_addr(self, addr: Tuple[str, str, str]) -> int:
+        """Configure static IPv4 from an (ip, subnet, gateway) tuple."""
         ...
 
     def set_dns(self, dns1: str, dns2: str) -> int:

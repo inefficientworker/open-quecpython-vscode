@@ -7,7 +7,7 @@ from typing import Tuple, Union
 class wifilocator:
     """Wi-Fi MAC-based geolocation client."""
 
-    def __init__(self, token: str) -> None:
+    def __init__(self, token: str = ...) -> None:
         """Initialize wifilocator with service token."""
         ...
 

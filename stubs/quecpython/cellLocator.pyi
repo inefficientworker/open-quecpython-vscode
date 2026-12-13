@@ -9,7 +9,7 @@ def getLocation(
     port: int,
     token: str,
     timeout: int,
-    profileIdx: int,
+    profileIdx: int = ...,
 ) -> Union[Tuple[float, float, int], int]:
     """Query cellular LBS coordinates. Returns (longitude, latitude, accuracy) or -1 on failure."""
     ...
