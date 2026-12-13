@@ -66,6 +66,9 @@ export async function configureStubs(context: vscode.ExtensionContext): Promise<
   const pythonConfig = vscode.workspace.getConfiguration('python');
   const currentPaths = pythonConfig.get<string[]>('analysis.extraPaths', []);
   const targetNormalized = normalizeComparablePath(stubsDir);
+  const targetScope = vscode.workspace.workspaceFolders?.length
+    ? vscode.ConfigurationTarget.Workspace
+    : vscode.ConfigurationTarget.Global;
 
   const alreadyIncluded = currentPaths.some(
     (existing) => normalizeComparablePath(existing) === targetNormalized,
@@ -73,10 +76,30 @@ export async function configureStubs(context: vscode.ExtensionContext): Promise<
 
   if (!alreadyIncluded) {
     const updated = [...currentPaths, stubsDir];
-    const targetScope = vscode.workspace.workspaceFolders?.length
-      ? vscode.ConfigurationTarget.Workspace
-      : vscode.ConfigurationTarget.Global;
     await pythonConfig.update('analysis.extraPaths', updated, targetScope);
+  }
+
+  const inspectedOverrides = pythonConfig.inspect<Record<string, unknown>>(
+    'analysis.diagnosticSeverityOverrides',
+  );
+  const scopeOverrides =
+    targetScope === vscode.ConfigurationTarget.Workspace
+      ? inspectedOverrides?.workspaceValue
+      : inspectedOverrides?.globalValue;
+  const existingOverrides =
+    scopeOverrides && typeof scopeOverrides === 'object' && !Array.isArray(scopeOverrides)
+      ? scopeOverrides
+      : {};
+
+  if (!Object.hasOwn(existingOverrides, 'reportMissingModuleSource')) {
+    await pythonConfig.update(
+      'analysis.diagnosticSeverityOverrides',
+      {
+        ...existingOverrides,
+        reportMissingModuleSource: 'none',
+      },
+      targetScope,
+    );
   }
 
   void vscode.window.showInformationMessage(
