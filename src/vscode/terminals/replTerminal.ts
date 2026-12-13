@@ -2,7 +2,10 @@ import * as vscode from 'vscode';
 import { SerialSession } from '../../core/serialSession.js';
 import { ConnectionManager } from '../connectionManager.js';
 
-class ReplPseudoterminal implements vscode.Pseudoterminal {
+const INITIAL_PROMPT_POKE_DELAY_MS = 50;
+const POST_EXCLUSIVE_PROMPT_POKE_DELAY_MS = 30;
+
+export class ReplPseudoterminal implements vscode.Pseudoterminal {
   private readonly writeEmitter = new vscode.EventEmitter<string>();
   private readonly closeEmitter = new vscode.EventEmitter<void>();
   public readonly onDidWrite = this.writeEmitter.event;
@@ -12,6 +15,9 @@ class ReplPseudoterminal implements vscode.Pseudoterminal {
   private readonly decoder = new TextDecoder('utf-8', { fatal: false });
   private attachedSession: SerialSession | undefined;
   private unsubData: (() => void) | undefined;
+  private unsubExclusiveEnd: (() => void) | undefined;
+  private promptPokeTimer: ReturnType<typeof setTimeout> | undefined;
+  private needsInitialPrompt = false;
   private connSub: vscode.Disposable | undefined;
   private isOpened = false;
 
@@ -45,6 +51,9 @@ class ReplPseudoterminal implements vscode.Pseudoterminal {
       return;
     }
 
+    this.needsInitialPrompt = false;
+    this.clearPromptPokeTimer();
+
     void session.writeInteractive(data).catch((err) => {
       const msg = err instanceof Error ? err.message : String(err);
       this.writeEmitter.fire(`\r\n[Write error: ${msg}]\r\n`);
@@ -76,6 +85,7 @@ class ReplPseudoterminal implements vscode.Pseudoterminal {
     }
 
     this.attachedSession = current;
+    this.needsInitialPrompt = true;
     const port = this.connectionManager.getReplPortPath() ?? current.path;
     const baud = this.connectionManager.getReplBaudRate() ?? 115200;
 
@@ -87,19 +97,55 @@ class ReplPseudoterminal implements vscode.Pseudoterminal {
     this.unsubData = current.onInteractiveData((chunk) => {
       const text = this.decoder.decode(chunk, { stream: true });
       if (text.length > 0) {
+        this.needsInitialPrompt = false;
+        this.clearPromptPokeTimer();
         this.writeEmitter.fire(text);
       }
     });
 
-    if (!isReconnectEvent) {
-      // Gently poke prompt when attaching to an already-open REPL session
-      void current.writeInteractive('\r').catch(() => undefined);
+    this.unsubExclusiveEnd = current.onExclusiveEnd(() => {
+      if (this.needsInitialPrompt && this.attachedSession === current && current.isOpen) {
+        this.schedulePromptPoke(current, POST_EXCLUSIVE_PROMPT_POKE_DELAY_MS);
+      }
+    });
+
+    this.schedulePromptPoke(current, INITIAL_PROMPT_POKE_DELAY_MS);
+  }
+
+  private schedulePromptPoke(session: SerialSession, delayMs: number): void {
+    this.clearPromptPokeTimer();
+    if (!this.needsInitialPrompt || this.attachedSession !== session || !session.isOpen) {
+      return;
+    }
+
+    this.promptPokeTimer = setTimeout(() => {
+      this.promptPokeTimer = undefined;
+      if (
+        !this.needsInitialPrompt ||
+        this.attachedSession !== session ||
+        !session.isOpen ||
+        session.isExclusive
+      ) {
+        return;
+      }
+      void session.writeInteractive('\r').catch(() => undefined);
+    }, delayMs);
+  }
+
+  private clearPromptPokeTimer(): void {
+    if (this.promptPokeTimer !== undefined) {
+      clearTimeout(this.promptPokeTimer);
+      this.promptPokeTimer = undefined;
     }
   }
 
   private detachSession(): void {
+    this.clearPromptPokeTimer();
+    this.needsInitialPrompt = false;
     this.unsubData?.();
     this.unsubData = undefined;
+    this.unsubExclusiveEnd?.();
+    this.unsubExclusiveEnd = undefined;
     this.attachedSession = undefined;
   }
 }

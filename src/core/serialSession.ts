@@ -13,6 +13,7 @@ export class SerialSession {
   private readonly mutex = new AsyncMutex();
   private readonly decoder = new TextDecoder('utf-8', { fatal: false });
   private readonly interactiveListeners = new Set<(chunk: Uint8Array) => void>();
+  private readonly exclusiveEndListeners = new Set<() => void>();
   private readonly errorListeners = new Set<(err: Error) => void>();
   private readonly closeListeners = new Set<() => void>();
   private readonly bufferWaiters = new Set<() => void>();
@@ -56,6 +57,7 @@ export class SerialSession {
     this.unsubError = undefined;
     this.unsubClose = undefined;
     this.interactiveListeners.clear();
+    this.exclusiveEndListeners.clear();
     this.errorListeners.clear();
     this.closeListeners.clear();
     this.bufferWaiters.clear();
@@ -65,6 +67,13 @@ export class SerialSession {
     this.interactiveListeners.add(listener);
     return () => {
       this.interactiveListeners.delete(listener);
+    };
+  }
+
+  public onExclusiveEnd(listener: () => void): () => void {
+    this.exclusiveEndListeners.add(listener);
+    return () => {
+      this.exclusiveEndListeners.delete(listener);
     };
   }
 
@@ -104,14 +113,22 @@ export class SerialSession {
   }
 
   public async runExclusive<T>(fn: () => Promise<T>): Promise<T> {
-    return this.mutex.runExclusive(async () => {
-      this.exclusiveDepth += 1;
-      try {
-        return await fn();
-      } finally {
-        this.exclusiveDepth -= 1;
+    try {
+      return await this.mutex.runExclusive(async () => {
+        this.exclusiveDepth += 1;
+        try {
+          return await fn();
+        } finally {
+          this.exclusiveDepth -= 1;
+        }
+      });
+    } finally {
+      if (this.exclusiveDepth === 0 && !this.mutex.isLocked()) {
+        for (const listener of Array.from(this.exclusiveEndListeners)) {
+          listener();
+        }
       }
-    });
+    }
   }
 
   public clearBuffer(): void {
