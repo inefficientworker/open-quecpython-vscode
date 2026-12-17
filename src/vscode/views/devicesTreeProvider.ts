@@ -4,6 +4,28 @@ import { ClassifiedSerialPort } from '../../core/types.js';
 import { ConnectionManager } from '../connectionManager.js';
 import { PortMonitor } from '../portMonitor.js';
 
+function localizeRoleLabel(roleLabel: string): string {
+  switch (roleLabel) {
+    case 'Quectel Serial':
+      return vscode.l10n.t('Quectel Serial');
+    case 'Serial':
+      return vscode.l10n.t('Serial');
+    default:
+      return roleLabel;
+  }
+}
+
+function localizeRoleConfidence(confidence: ClassifiedSerialPort['roleConfidence']): string {
+  switch (confidence) {
+    case 'high':
+      return vscode.l10n.t('high');
+    case 'medium':
+      return vscode.l10n.t('medium');
+    case 'low':
+      return vscode.l10n.t('low');
+  }
+}
+
 export class DevicePortTreeItem extends vscode.TreeItem {
   public readonly classified: ClassifiedSerialPort;
 
@@ -20,14 +42,15 @@ export class DevicePortTreeItem extends vscode.TreeItem {
 
     this.classified = classified;
 
-    const descParts: string[] = [classified.roleLabel];
+    const displayRoleLabel = localizeRoleLabel(classified.roleLabel);
+    const descParts: string[] = [displayRoleLabel];
     if (classified.interfaceNumber) {
       descParts.push(`if${classified.interfaceNumber}`);
     }
     if (isReplConnected) {
-      descParts.push('• REPL Connected');
+      descParts.push(`• ${vscode.l10n.t('REPL Connected')}`);
     } else if (isAtConnected) {
-      descParts.push('• AT Connected');
+      descParts.push(`• ${vscode.l10n.t('AT Connected')}`);
     }
     this.description = descParts.join(' ');
 
@@ -49,31 +72,37 @@ export class DevicePortTreeItem extends vscode.TreeItem {
     }
 
     const tooltipLines = [
-      `Port: ${port.path}`,
-      `Role Hint: ${classified.roleLabel} (${classified.roleConfidence} confidence)`,
+      vscode.l10n.t('Port: {0}', port.path),
+      vscode.l10n.t(
+        'Role Hint: {0} ({1} confidence)',
+        displayRoleLabel,
+        localizeRoleConfidence(classified.roleConfidence),
+      ),
     ];
     if (classified.vendorName) {
-      tooltipLines.push(`Vendor: ${classified.vendorName}`);
+      tooltipLines.push(vscode.l10n.t('Vendor: {0}', classified.vendorName));
     }
     if (classified.moduleName) {
-      tooltipLines.push(`Module: ${classified.moduleName}`);
+      tooltipLines.push(vscode.l10n.t('Module: {0}', classified.moduleName));
     }
     if (port.vendorId || port.productId) {
-      tooltipLines.push(`USB ID: ${port.vendorId ?? '????'}:${port.productId ?? '????'}`);
+      tooltipLines.push(
+        vscode.l10n.t('USB ID: {0}:{1}', port.vendorId ?? '????', port.productId ?? '????'),
+      );
     }
     if (port.serialNumber) {
-      tooltipLines.push(`Serial Number: ${port.serialNumber}`);
+      tooltipLines.push(vscode.l10n.t('Serial Number: {0}', port.serialNumber));
     }
     if (port.pnpId) {
-      tooltipLines.push(`PnP ID: ${port.pnpId}`);
+      tooltipLines.push(vscode.l10n.t('PnP ID: {0}', port.pnpId));
     }
     if (port.locationId) {
-      tooltipLines.push(`Location: ${port.locationId}`);
+      tooltipLines.push(vscode.l10n.t('Location: {0}', port.locationId));
     }
     if (isReplConnected) {
-      tooltipLines.push('Status: Connected as REPL');
+      tooltipLines.push(vscode.l10n.t('Status: Connected as REPL'));
     } else if (isAtConnected) {
-      tooltipLines.push('Status: Connected as AT');
+      tooltipLines.push(vscode.l10n.t('Status: Connected as AT'));
     }
     this.tooltip = tooltipLines.join('\n');
   }
@@ -85,7 +114,7 @@ class EmptyPortsTreeItem extends vscode.TreeItem {
     this.iconPath = new vscode.ThemeIcon('info');
     this.command = {
       command: 'openQuecPython.refreshPorts',
-      title: 'Refresh Serial Ports',
+      title: vscode.l10n.t('Refresh Serial Ports'),
     };
   }
 }
@@ -129,10 +158,14 @@ export class DevicesTreeProvider
       this.portMonitor.getCachedPorts() ?? (await this.portMonitor.refreshPorts());
     const lastError = this.portMonitor.getLastError();
     if (lastError) {
-      return [new EmptyPortsTreeItem(`Failed to enumerate ports: ${lastError}`)];
+      return [
+        new EmptyPortsTreeItem(vscode.l10n.t('Failed to enumerate ports: {0}', lastError)),
+      ];
     }
     if (rawPorts.length === 0) {
-      return [new EmptyPortsTreeItem('No serial ports found (click to refresh)')];
+      return [
+        new EmptyPortsTreeItem(vscode.l10n.t('No serial ports found (click to refresh)')),
+      ];
     }
 
     const sorted = classifyAndSortPorts(rawPorts);

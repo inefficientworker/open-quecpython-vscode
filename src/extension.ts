@@ -54,6 +54,54 @@ class DevicePreviewProvider implements vscode.TextDocumentContentProvider, vscod
   }
 }
 
+function localizeAtPresetDescription(command: string, fallback: string): string {
+  switch (command) {
+    case 'AT':
+      return vscode.l10n.t('Check AT port responsiveness');
+    case 'ATI':
+      return vscode.l10n.t('Module manufacturer, model & revision');
+    case 'AT+QVERSION':
+      return vscode.l10n.t('Quectel firmware version details');
+    case 'AT+GMR':
+      return vscode.l10n.t('Firmware revision string');
+    case 'AT+CGSN':
+      return vscode.l10n.t('Query IMEI');
+    case 'AT+CPIN?':
+      return vscode.l10n.t('Check SIM card PIN status');
+    case 'AT+QCCID':
+      return vscode.l10n.t('Read SIM ICCID');
+    case 'AT+CSQ':
+      return vscode.l10n.t('Signal quality (RSSI, BER)');
+    case 'AT+CREG?':
+      return vscode.l10n.t('CS network registration status');
+    case 'AT+CEREG?':
+      return vscode.l10n.t('LTE/EPS network registration status');
+    case 'AT+CGATT?':
+      return vscode.l10n.t('PS attach status');
+    case 'AT+COPS?':
+      return vscode.l10n.t('Current operator selection');
+    case 'AT+CGPADDR':
+      return vscode.l10n.t('Show PDP context IP addresses');
+    case 'AT+CFUN?':
+      return vscode.l10n.t('Query phone functionality level');
+    case 'AT+CFUN=1,1':
+      return vscode.l10n.t('Reboot module');
+    default:
+      return fallback;
+  }
+}
+
+function localizePortRoleLabel(roleLabel: string): string {
+  switch (roleLabel) {
+    case 'Quectel Serial':
+      return vscode.l10n.t('Quectel Serial');
+    case 'Serial':
+      return vscode.l10n.t('Serial');
+    default:
+      return roleLabel;
+  }
+}
+
 function isLikelyBinary(bytes: Uint8Array): boolean {
   const checkLen = Math.min(bytes.byteLength, 512);
   for (let i = 0; i < checkLen; i += 1) {
@@ -120,19 +168,21 @@ async function runScriptWithProgress(
       );
     }
     if (result.stdout.length === 0 && result.stderr.length === 0) {
-      outputChannel.appendLine('(no output)');
+      outputChannel.appendLine(vscode.l10n.t('(no output)'));
     }
 
     if (!result.success) {
-      void vscode.window.showErrorMessage(`Execution of ${label} raised an error (see Output).`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Execution of {0} raised an error (see Output).', label),
+      );
     }
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
-      outputChannel.appendLine('\n[Cancelled by user]');
+      outputChannel.appendLine(`\n${vscode.l10n.t('[Cancelled by user]')}`);
       return;
     }
     const msg = err instanceof Error ? err.message : String(err);
-    void vscode.window.showErrorMessage(`Failed to run ${label}: ${msg}`);
+    void vscode.window.showErrorMessage(vscode.l10n.t('Failed to run {0}: {1}', label, msg));
   }
 }
 
@@ -143,7 +193,7 @@ async function pickSerialPort(
   const ports = await NodeSerialTransport.listPorts();
   if (ports.length === 0) {
     void vscode.window.showWarningMessage(
-      'No serial ports detected. Check USB connection and permissions.',
+      vscode.l10n.t('No serial ports detected. Check USB connection and permissions.'),
     );
     return undefined;
   }
@@ -152,10 +202,15 @@ async function pickSerialPort(
   const items = classified.map((p) => {
     const isLast = preferredPort === p.info.path;
     const isRecommended = p.isQuectel && p.roleHint === role;
-    const tag = isLast ? '$(history) Last used' : isRecommended ? '$(star-full) Recommended' : '';
+    const tag = isLast
+      ? `$(history) ${vscode.l10n.t('Last used')}`
+      : isRecommended
+        ? `$(star-full) ${vscode.l10n.t('Recommended')}`
+        : '';
+    const roleLabel = localizePortRoleLabel(p.roleLabel);
     return {
       label: `${p.info.path}${p.moduleName ? ` — ${p.moduleName}` : ''}`,
-      description: `[${p.roleLabel}]${p.interfaceNumber ? ` if${p.interfaceNumber}` : ''} ${tag}`.trim(),
+      description: `[${roleLabel}]${p.interfaceNumber ? ` if${p.interfaceNumber}` : ''} ${tag}`.trim(),
       detail: [p.vendorName, p.info.serialNumber ? `SN: ${p.info.serialNumber}` : undefined]
         .filter(Boolean)
         .join(' • '),
@@ -166,8 +221,8 @@ async function pickSerialPort(
   const picked = await vscode.window.showQuickPick(items, {
     placeHolder:
       role === 'repl'
-        ? 'Select serial port for QuecPython REPL'
-        : 'Select serial port for QuecPython AT console',
+        ? vscode.l10n.t('Select serial port for QuecPython REPL')
+        : vscode.l10n.t('Select serial port for QuecPython AT console'),
   });
   return picked?.portPath;
 }
@@ -178,11 +233,12 @@ async function ensureReplConnected(
   if (connectionManager.isReplConnected) {
     return true;
   }
+  const connectAction = vscode.l10n.t('Connect REPL Port');
   const choice = await vscode.window.showWarningMessage(
-    'No QuecPython REPL port is connected.',
-    'Connect REPL Port',
+    vscode.l10n.t('No QuecPython REPL port is connected.'),
+    connectAction,
   );
-  if (choice === 'Connect REPL Port') {
+  if (choice === connectAction) {
     await vscode.commands.executeCommand('openQuecPython.connectRepl');
     return connectionManager.isReplConnected;
   }
@@ -207,7 +263,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const deviceFsView = vscode.window.createTreeView('openQuecPython.deviceFs', {
     treeDataProvider: deviceFsProvider,
   });
-  deviceFsView.description = `Root: ${deviceFsProvider.getCurrentRoot()}`;
+  deviceFsView.description = vscode.l10n.t('Root: {0}', deviceFsProvider.getCurrentRoot());
 
   const quickActionsView = vscode.window.createTreeView('openQuecPython.quickActions', {
     treeDataProvider: quickActionsProvider,
@@ -248,7 +304,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Connecting QuecPython REPL (${portPath})...`,
+          title: vscode.l10n.t('Connecting QuecPython REPL ({0})...', portPath),
         },
         async () => {
           await connectionManager.connectRepl(portPath, undefined, portInfo);
@@ -257,7 +313,9 @@ export function activate(context: vscode.ExtensionContext): void {
       replTerminalManager.openOrShow(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to connect REPL (${portPath}): ${msg}`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Failed to connect REPL ({0}): {1}', portPath, msg),
+      );
     }
   });
 
@@ -285,7 +343,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Connecting QuecPython AT (${portPath})...`,
+          title: vscode.l10n.t('Connecting QuecPython AT ({0})...', portPath),
         },
         async () => {
           await connectionManager.connectAt(portPath, undefined, portInfo);
@@ -294,7 +352,9 @@ export function activate(context: vscode.ExtensionContext): void {
       atTerminalManager.openOrShow(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to connect AT (${portPath}): ${msg}`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Failed to connect AT ({0}): {1}', portPath, msg),
+      );
     }
   });
 
@@ -311,11 +371,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
   register('openQuecPython.openAtTerminal', async () => {
     if (!connectionManager.isAtConnected) {
+      const connectAtAction = vscode.l10n.t('Connect AT Port');
       const choice = await vscode.window.showWarningMessage(
-        'No QuecPython AT port is connected.',
-        'Connect AT Port',
+        vscode.l10n.t('No QuecPython AT port is connected.'),
+        connectAtAction,
       );
-      if (choice === 'Connect AT Port') {
+      if (choice === connectAtAction) {
         await vscode.commands.executeCommand('openQuecPython.connectAt');
       }
       if (!connectionManager.isAtConnected) {
@@ -327,11 +388,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
   register('openQuecPython.sendAtPreset', async () => {
     if (!connectionManager.isAtConnected) {
+      const connectAtAction = vscode.l10n.t('Connect AT Port');
       const choice = await vscode.window.showWarningMessage(
-        'No QuecPython AT port is connected.',
-        'Connect AT Port',
+        vscode.l10n.t('No QuecPython AT port is connected.'),
+        connectAtAction,
       );
-      if (choice === 'Connect AT Port') {
+      if (choice === connectAtAction) {
         await vscode.commands.executeCommand('openQuecPython.connectAt');
       }
       if (!connectionManager.isAtConnected) {
@@ -342,18 +404,18 @@ export function activate(context: vscode.ExtensionContext): void {
     const items = [
       ...COMMON_AT_COMMANDS.map((preset) => ({
         label: preset.label,
-        description: preset.description,
+        description: localizeAtPresetDescription(preset.command, preset.description),
         command: preset.command,
       })),
       {
-        label: '$(edit) Custom AT Command...',
-        description: 'Enter any AT command manually',
+        label: `$(edit) ${vscode.l10n.t('Custom AT Command...')}`,
+        description: vscode.l10n.t('Enter any AT command manually'),
         command: '__CUSTOM__',
       },
     ];
 
     const picked = await vscode.window.showQuickPick(items, {
-      placeHolder: 'Select a Quectel AT command to send',
+      placeHolder: vscode.l10n.t('Select a Quectel AT command to send'),
     });
     if (!picked) {
       return;
@@ -362,9 +424,9 @@ export function activate(context: vscode.ExtensionContext): void {
     let commandToSend = picked.command;
     if (commandToSend === '__CUSTOM__') {
       const input = await vscode.window.showInputBox({
-        prompt: 'Enter AT command',
+        prompt: vscode.l10n.t('Enter AT command'),
         value: 'AT',
-        placeHolder: 'e.g. AT+QVERSION',
+        placeHolder: vscode.l10n.t('e.g. AT+QVERSION'),
       });
       if (!input || input.trim().length === 0) {
         return;
@@ -378,7 +440,9 @@ export function activate(context: vscode.ExtensionContext): void {
   register('openQuecPython.interruptRepl', async () => {
     const client = connectionManager.getReplClient();
     if (!client) {
-      void vscode.window.showWarningMessage('Connect a QuecPython REPL port first.');
+      void vscode.window.showWarningMessage(
+        vscode.l10n.t('Connect a QuecPython REPL port first.'),
+      );
       return;
     }
     await client.interrupt();
@@ -387,7 +451,9 @@ export function activate(context: vscode.ExtensionContext): void {
   register('openQuecPython.softResetRepl', async () => {
     const client = connectionManager.getReplClient();
     if (!client) {
-      void vscode.window.showWarningMessage('Connect a QuecPython REPL port first.');
+      void vscode.window.showWarningMessage(
+        vscode.l10n.t('Connect a QuecPython REPL port first.'),
+      );
       return;
     }
     await client.softReset();
@@ -396,7 +462,9 @@ export function activate(context: vscode.ExtensionContext): void {
   register('openQuecPython.runActiveFile', async () => {
     const editor = vscode.window.activeTextEditor;
     if (!editor) {
-      void vscode.window.showWarningMessage('Open a Python file in the editor first.');
+      void vscode.window.showWarningMessage(
+        vscode.l10n.t('Open a Python file in the editor first.'),
+      );
       return;
     }
     if (!(await ensureReplConnected(connectionManager))) {
@@ -412,7 +480,7 @@ export function activate(context: vscode.ExtensionContext): void {
     await runScriptWithProgress(
       outputChannel,
       fileName,
-      `Running ${fileName} on device...`,
+      vscode.l10n.t('Running {0} on device...', fileName),
       (opts) => client.exec(code, opts),
     );
   });
@@ -440,8 +508,8 @@ export function activate(context: vscode.ExtensionContext): void {
 
     await runScriptWithProgress(
       outputChannel,
-      'Selection',
-      'Running selection on device...',
+      vscode.l10n.t('Selection'),
+      vscode.l10n.t('Running selection on device...'),
       (opts) => client.exec(code, opts),
     );
   });
@@ -463,14 +531,16 @@ export function activate(context: vscode.ExtensionContext): void {
     }
 
     if (!targetUri || targetUri.scheme !== 'file') {
-      void vscode.window.showWarningMessage('Select or open a local file to upload.');
+      void vscode.window.showWarningMessage(
+        vscode.l10n.t('Select or open a local file to upload.'),
+      );
       return;
     }
 
     const fileName = path.basename(targetUri.fsPath);
     const defaultRemote = joinRemotePath(deviceFsProvider.getCurrentRoot(), fileName);
     const remotePath = await vscode.window.showInputBox({
-      prompt: 'Remote destination path on device',
+      prompt: vscode.l10n.t('Remote destination path on device'),
       value: defaultRemote,
     });
     if (!remotePath || remotePath.trim().length === 0) {
@@ -483,7 +553,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Uploading ${fileName} -> ${normalizedDest}`,
+          title: vscode.l10n.t('Uploading {0} -> {1}', fileName, normalizedDest),
           cancellable: false,
         },
         async (progress) => {
@@ -500,10 +570,10 @@ export function activate(context: vscode.ExtensionContext): void {
         },
       );
       deviceFsProvider.refresh();
-      void vscode.window.showInformationMessage(`Uploaded ${normalizedDest}`);
+      void vscode.window.showInformationMessage(vscode.l10n.t('Uploaded {0}', normalizedDest));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Upload failed: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Upload failed: {0}', msg));
     }
   });
 
@@ -522,14 +592,16 @@ export function activate(context: vscode.ExtensionContext): void {
     } else {
       const folders = vscode.workspace.workspaceFolders;
       if (!folders || folders.length === 0) {
-        void vscode.window.showWarningMessage('Open a workspace folder to sync.');
+        void vscode.window.showWarningMessage(
+          vscode.l10n.t('Open a workspace folder to sync.'),
+        );
         return;
       }
       if (folders.length === 1) {
         localRoot = folders[0].uri.fsPath;
       } else {
         const picked = await vscode.window.showWorkspaceFolderPick({
-          placeHolder: 'Select workspace folder to sync to /usr',
+          placeHolder: vscode.l10n.t('Select workspace folder to sync to /usr'),
         });
         localRoot = picked?.uri.fsPath;
       }
@@ -550,23 +622,31 @@ export function activate(context: vscode.ExtensionContext): void {
       });
 
       if (plan.totalFiles === 0 && plan.totalDirs === 0) {
-        void vscode.window.showInformationMessage('Nothing to sync (all files ignored or empty folder).');
+        void vscode.window.showInformationMessage(
+          vscode.l10n.t('Nothing to sync (all files ignored or empty folder).'),
+        );
         return;
       }
 
+      const syncNowAction = vscode.l10n.t('Sync Now');
       const confirm = await vscode.window.showInformationMessage(
-        `Sync ${plan.totalFiles} file(s) and ${plan.totalDirs} folder(s) to ${remoteRoot}?`,
+        vscode.l10n.t(
+          'Sync {0} file(s) and {1} folder(s) to {2}?',
+          plan.totalFiles,
+          plan.totalDirs,
+          remoteRoot,
+        ),
         { modal: true },
-        'Sync Now',
+        syncNowAction,
       );
-      if (confirm !== 'Sync Now') {
+      if (confirm !== syncNowAction) {
         return;
       }
 
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Syncing workspace to ${remoteRoot}...`,
+          title: vscode.l10n.t('Syncing workspace to {0}...', remoteRoot),
           cancellable: true,
         },
         async (progress, token) => {
@@ -574,7 +654,7 @@ export function activate(context: vscode.ExtensionContext): void {
           let completed = 0;
           for (const item of plan.items) {
             if (token.isCancellationRequested) {
-              outputChannel.appendLine('[sync] Cancelled by user.');
+              outputChannel.appendLine(`[sync] ${vscode.l10n.t('Cancelled by user.')}`);
               break;
             }
             if (item.type === 'mkdir') {
@@ -593,18 +673,18 @@ export function activate(context: vscode.ExtensionContext): void {
             progress.report({ increment: inc });
           }
           outputChannel.appendLine(
-            `[sync] Synced ${completed}/${totalItems} items to ${remoteRoot} (${plan.ignoredCount} ignored).`,
+            `[sync] ${vscode.l10n.t('Synced {0}/{1} items to {2} ({3} ignored).', completed, totalItems, remoteRoot, plan.ignoredCount)}`,
           );
         },
       );
 
       deviceFsProvider.refresh();
       void vscode.window.showInformationMessage(
-        `Workspace synced to ${remoteRoot} (${plan.totalFiles} files).`,
+        vscode.l10n.t('Workspace synced to {0} ({1} files).', remoteRoot, plan.totalFiles),
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Workspace sync failed: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Workspace sync failed: {0}', msg));
     }
   });
 
@@ -614,7 +694,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   register('openQuecPython.toggleFsRoot', () => {
     const newRoot = deviceFsProvider.toggleRoot();
-    deviceFsView.description = `Root: ${newRoot}`;
+    deviceFsView.description = vscode.l10n.t('Root: {0}', newRoot);
   });
 
   register('openQuecPython.uploadToDeviceDir', async (item?: unknown) => {
@@ -635,7 +715,7 @@ export function activate(context: vscode.ExtensionContext): void {
       canSelectMany: true,
       canSelectFiles: true,
       canSelectFolders: false,
-      openLabel: `Upload to ${targetDir}`,
+      openLabel: vscode.l10n.t('Upload to {0}', targetDir),
     });
     if (!files || files.length === 0) {
       return;
@@ -645,7 +725,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Uploading ${files.length} file(s) to ${targetDir}...`,
+          title: vscode.l10n.t('Uploading {0} file(s) to {1}...', files.length, targetDir),
         },
         async (progress) => {
           for (const fileUri of files) {
@@ -662,7 +742,7 @@ export function activate(context: vscode.ExtensionContext): void {
       deviceFsProvider.refresh(item instanceof DeviceFsTreeItem ? item : undefined);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Upload failed: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Upload failed: {0}', msg));
     }
   });
 
@@ -684,7 +764,7 @@ export function activate(context: vscode.ExtensionContext): void {
       canSelectMany: false,
       canSelectFiles: false,
       canSelectFolders: true,
-      openLabel: `Upload Folder to ${baseDir}`,
+      openLabel: vscode.l10n.t('Upload Folder to {0}', baseDir),
     });
     if (!folders || folders.length === 0) {
       return;
@@ -705,7 +785,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Uploading folder ${folderName} -> ${remoteTarget}...`,
+          title: vscode.l10n.t('Uploading folder {0} -> {1}...', folderName, remoteTarget),
           cancellable: true,
         },
         async (progress, token) => {
@@ -730,7 +810,7 @@ export function activate(context: vscode.ExtensionContext): void {
       deviceFsProvider.refresh(item instanceof DeviceFsTreeItem ? item : undefined);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Folder upload failed: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Folder upload failed: {0}', msg));
     }
   });
 
@@ -748,7 +828,7 @@ export function activate(context: vscode.ExtensionContext): void {
       remotePath = item.entry.path;
     } else {
       remotePath = await vscode.window.showInputBox({
-        prompt: 'Remote file path to download',
+        prompt: vscode.l10n.t('Remote file path to download'),
         value: `${deviceFsProvider.getCurrentRoot()}/main.py`,
       });
     }
@@ -764,7 +844,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
     const saveUri = await vscode.window.showSaveDialog({
       defaultUri: defaultLocal,
-      saveLabel: 'Download',
+      saveLabel: vscode.l10n.t('Download'),
     });
     if (!saveUri) {
       return;
@@ -774,7 +854,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const bytes = await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Downloading ${remotePath}...`,
+          title: vscode.l10n.t('Downloading {0}...', remotePath),
         },
         async (progress) => {
           let lastPct = 0;
@@ -790,10 +870,10 @@ export function activate(context: vscode.ExtensionContext): void {
         },
       );
       await fs.writeFile(saveUri.fsPath, bytes);
-      void vscode.window.showInformationMessage(`Saved to ${saveUri.fsPath}`);
+      void vscode.window.showInformationMessage(vscode.l10n.t('Saved to {0}', saveUri.fsPath));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Download failed: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Download failed: {0}', msg));
     }
   });
 
@@ -810,7 +890,7 @@ export function activate(context: vscode.ExtensionContext): void {
       item instanceof DeviceFsTreeItem
         ? item.entry.path
         : await vscode.window.showInputBox({
-            prompt: 'Remote file path to view',
+            prompt: vscode.l10n.t('Remote file path to view'),
             value: `${deviceFsProvider.getCurrentRoot()}/main.py`,
           });
     if (!remotePath) {
@@ -821,7 +901,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const bytes = await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: `Reading ${remotePath}...`,
+          title: vscode.l10n.t('Reading {0}...', remotePath),
         },
         async () =>
           fsClient.readFile(remotePath, {
@@ -830,11 +910,16 @@ export function activate(context: vscode.ExtensionContext): void {
       );
 
       if (isLikelyBinary(bytes)) {
+        const downloadAction = vscode.l10n.t('Download...');
         const action = await vscode.window.showInformationMessage(
-          `${remotePath} appears to be a binary file (${bytes.byteLength} bytes). Download it instead?`,
-          'Download...',
+          vscode.l10n.t(
+            '{0} appears to be a binary file ({1} bytes). Download it instead?',
+            remotePath,
+            bytes.byteLength,
+          ),
+          downloadAction,
         );
-        if (action === 'Download...') {
+        if (action === downloadAction) {
           await vscode.commands.executeCommand('openQuecPython.downloadDeviceFile', item);
         }
         return;
@@ -846,7 +931,9 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.window.showTextDocument(doc, { preview: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to view ${remotePath}: ${msg}`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('Failed to view {0}: {1}', remotePath, msg),
+      );
     }
   });
 
@@ -863,7 +950,7 @@ export function activate(context: vscode.ExtensionContext): void {
       item instanceof DeviceFsTreeItem
         ? item.entry.path
         : await vscode.window.showInputBox({
-            prompt: 'Remote Python file path to run',
+            prompt: vscode.l10n.t('Remote Python file path to run'),
             value: '/usr/main.py',
           });
     if (!remotePath) {
@@ -873,7 +960,7 @@ export function activate(context: vscode.ExtensionContext): void {
     await runScriptWithProgress(
       outputChannel,
       remotePath,
-      `Running ${remotePath} on device...`,
+      vscode.l10n.t('Running {0} on device...', remotePath),
       (opts) => client.runFile(remotePath, opts),
     );
   });
@@ -893,8 +980,8 @@ export function activate(context: vscode.ExtensionContext): void {
         : deviceFsProvider.getCurrentRoot();
 
     const folderName = await vscode.window.showInputBox({
-      prompt: `New folder name inside ${parentDir}`,
-      placeHolder: 'e.g. lib',
+      prompt: vscode.l10n.t('New folder name inside {0}', parentDir),
+      placeHolder: vscode.l10n.t('e.g. lib'),
     });
     if (!folderName || folderName.trim().length === 0) {
       return;
@@ -906,7 +993,7 @@ export function activate(context: vscode.ExtensionContext): void {
       deviceFsProvider.refresh(item instanceof DeviceFsTreeItem ? item : undefined);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Failed to create folder: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Failed to create folder: {0}', msg));
     }
   });
 
@@ -920,7 +1007,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }
 
     const newName = await vscode.window.showInputBox({
-      prompt: `Rename ${item.entry.path}`,
+      prompt: vscode.l10n.t('Rename {0}', item.entry.path),
       value: item.entry.name,
     });
     if (!newName || newName.trim().length === 0 || newName.trim() === item.entry.name) {
@@ -936,7 +1023,7 @@ export function activate(context: vscode.ExtensionContext): void {
       deviceFsProvider.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Rename failed: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Rename failed: {0}', msg));
     }
   });
 
@@ -949,13 +1036,15 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
 
-    const kindLabel = item.entry.type === 'directory' ? 'folder (and all contents)' : 'file';
+    const deleteAction = vscode.l10n.t('Delete');
     const confirm = await vscode.window.showWarningMessage(
-      `Delete ${kindLabel} "${item.entry.path}" on device?`,
+      item.entry.type === 'directory'
+        ? vscode.l10n.t('Delete folder (and all contents) "{0}" on device?', item.entry.path)
+        : vscode.l10n.t('Delete file "{0}" on device?', item.entry.path),
       { modal: true },
-      'Delete',
+      deleteAction,
     );
-    if (confirm !== 'Delete') {
+    if (confirm !== deleteAction) {
       return;
     }
 
@@ -968,7 +1057,7 @@ export function activate(context: vscode.ExtensionContext): void {
       deviceFsProvider.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      void vscode.window.showErrorMessage(`Delete failed: ${msg}`);
+      void vscode.window.showErrorMessage(vscode.l10n.t('Delete failed: {0}', msg));
     }
   });
 
@@ -989,23 +1078,23 @@ export function activate(context: vscode.ExtensionContext): void {
     if (connectionManager.isReplConnected) {
       options.push(
         {
-          label: '$(terminal) Open REPL Terminal',
+          label: `$(terminal) ${vscode.l10n.t('Open REPL Terminal')}`,
           description: connectionManager.getReplPortPath(),
           command: 'openQuecPython.openReplTerminal',
         },
         {
-          label: '$(sync) Sync Workspace to /usr',
+          label: `$(sync) ${vscode.l10n.t('Sync Workspace to /usr')}`,
           command: 'openQuecPython.syncWorkspace',
         },
         {
-          label: '$(debug-disconnect) Disconnect REPL Port',
+          label: `$(debug-disconnect) ${vscode.l10n.t('Disconnect REPL Port')}`,
           description: connectionManager.getReplPortPath(),
           command: 'openQuecPython.disconnectRepl',
         },
       );
     } else {
       options.push({
-        label: '$(plug) Connect REPL Port...',
+        label: `$(plug) ${vscode.l10n.t('Connect REPL Port...')}`,
         command: 'openQuecPython.connectRepl',
       });
     }
@@ -1013,40 +1102,40 @@ export function activate(context: vscode.ExtensionContext): void {
     if (connectionManager.isAtConnected) {
       options.push(
         {
-          label: '$(radio-tower) Open AT Terminal',
+          label: `$(radio-tower) ${vscode.l10n.t('Open AT Terminal')}`,
           description: connectionManager.getAtPortPath(),
           command: 'openQuecPython.openAtTerminal',
         },
         {
-          label: '$(send) Send AT Command Preset...',
+          label: `$(send) ${vscode.l10n.t('Send AT Command Preset...')}`,
           command: 'openQuecPython.sendAtPreset',
         },
         {
-          label: '$(debug-disconnect) Disconnect AT Port',
+          label: `$(debug-disconnect) ${vscode.l10n.t('Disconnect AT Port')}`,
           description: connectionManager.getAtPortPath(),
           command: 'openQuecPython.disconnectAt',
         },
       );
     } else {
       options.push({
-        label: '$(radio-tower) Connect AT Port...',
+        label: `$(radio-tower) ${vscode.l10n.t('Connect AT Port...')}`,
         command: 'openQuecPython.connectAt',
       });
     }
 
     options.push(
       {
-        label: '$(new-file) Init QuecPython Project',
+        label: `$(new-file) ${vscode.l10n.t('Init QuecPython Project')}`,
         command: 'openQuecPython.initProject',
       },
       {
-        label: '$(sparkle) Configure IntelliSense Stubs',
+        label: `$(sparkle) ${vscode.l10n.t('Configure IntelliSense Stubs')}`,
         command: 'openQuecPython.configureStubs',
       },
     );
 
     const picked = await vscode.window.showQuickPick(options, {
-      placeHolder: 'Open QuecPython Quick Menu',
+      placeHolder: vscode.l10n.t('Open QuecPython Quick Menu'),
     });
     if (picked) {
       await vscode.commands.executeCommand(picked.command);

@@ -24,8 +24,19 @@ vi.mock('vscode', () => {
     }
   }
 
+  const formatL10n = (message: string, ...args: unknown[]): string => {
+    let result = message;
+    for (let i = 0; i < args.length; i += 1) {
+      result = result.split(`{${i}}`).join(String(args[i]));
+    }
+    return result;
+  };
+
   return {
     EventEmitter: MockEventEmitter,
+    l10n: {
+      t: formatL10n,
+    },
     ConfigurationTarget: {
       Global: 1,
       Workspace: 2,

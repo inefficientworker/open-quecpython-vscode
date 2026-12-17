@@ -1,7 +1,8 @@
 {
   "name": "open-quecpython-vscode",
   "displayName": "Open QuecPython",
-  "description": "Cross-platform QuecPython development extension for Quectel cellular modules: serial REPL, device file system explorer, AT console, workspace sync, and IntelliSense stubs.",
+  "description": "%extension.description%",
+  "l10n": "./l10n",
   "version": "0.1.4",
   "publisher": "inefficientworker",
   "license": "MIT",
@@ -56,7 +57,7 @@
       "activitybar": [
         {
           "id": "openQuecPython",
-          "title": "QuecPython",
+          "title": "%viewsContainer.openQuecPython.title%",
           "icon": "resources/icons/quecpython.svg"
         }
       ]
@@ -65,186 +66,186 @@
       "openQuecPython": [
         {
           "id": "openQuecPython.devices",
-          "name": "Devices & Ports"
+          "name": "%view.devices.name%"
         },
         {
           "id": "openQuecPython.deviceFs",
-          "name": "Device File System"
+          "name": "%view.deviceFs.name%"
         },
         {
           "id": "openQuecPython.quickActions",
-          "name": "Quick Actions"
+          "name": "%view.quickActions.name%"
         }
       ]
     },
     "viewsWelcome": [
       {
         "view": "openQuecPython.deviceFs",
-        "contents": "Connect to a QuecPython REPL port to browse /usr and / on your module.\n[Refresh Ports](command:openQuecPython.refreshPorts)",
+        "contents": "%viewWelcome.deviceFs.contents%",
         "when": "!openQuecPython.replConnected"
       }
     ],
     "commands": [
       {
         "command": "openQuecPython.refreshPorts",
-        "title": "Refresh Serial Ports",
-        "category": "QuecPython",
+        "title": "%command.refreshPorts.title%",
+        "category": "%category.quecpython%",
         "icon": "$(refresh)"
       },
       {
         "command": "openQuecPython.connectRepl",
-        "title": "Connect REPL Port",
-        "category": "QuecPython",
+        "title": "%command.connectRepl.title%",
+        "category": "%category.quecpython%",
         "icon": "$(plug)"
       },
       {
         "command": "openQuecPython.disconnectRepl",
-        "title": "Disconnect REPL Port",
-        "category": "QuecPython",
+        "title": "%command.disconnectRepl.title%",
+        "category": "%category.quecpython%",
         "icon": "$(debug-disconnect)"
       },
       {
         "command": "openQuecPython.connectAt",
-        "title": "Connect AT Port",
-        "category": "QuecPython",
+        "title": "%command.connectAt.title%",
+        "category": "%category.quecpython%",
         "icon": "$(radio-tower)"
       },
       {
         "command": "openQuecPython.disconnectAt",
-        "title": "Disconnect AT Port",
-        "category": "QuecPython",
+        "title": "%command.disconnectAt.title%",
+        "category": "%category.quecpython%",
         "icon": "$(debug-disconnect)"
       },
       {
         "command": "openQuecPython.openReplTerminal",
-        "title": "Open REPL Terminal",
-        "category": "QuecPython",
+        "title": "%command.openReplTerminal.title%",
+        "category": "%category.quecpython%",
         "icon": "$(terminal)"
       },
       {
         "command": "openQuecPython.openAtTerminal",
-        "title": "Open AT Terminal",
-        "category": "QuecPython",
+        "title": "%command.openAtTerminal.title%",
+        "category": "%category.quecpython%",
         "icon": "$(radio-tower)"
       },
       {
         "command": "openQuecPython.sendAtPreset",
-        "title": "Send AT Command Preset",
-        "category": "QuecPython",
+        "title": "%command.sendAtPreset.title%",
+        "category": "%category.quecpython%",
         "icon": "$(send)"
       },
       {
         "command": "openQuecPython.interruptRepl",
-        "title": "Interrupt Running Code (Ctrl-C)",
-        "category": "QuecPython",
+        "title": "%command.interruptRepl.title%",
+        "category": "%category.quecpython%",
         "icon": "$(debug-stop)"
       },
       {
         "command": "openQuecPython.softResetRepl",
-        "title": "Soft Reset Device (Ctrl-D)",
-        "category": "QuecPython",
+        "title": "%command.softResetRepl.title%",
+        "category": "%category.quecpython%",
         "icon": "$(debug-restart)"
       },
       {
         "command": "openQuecPython.runActiveFile",
-        "title": "Run Active File on Device",
-        "category": "QuecPython",
+        "title": "%command.runActiveFile.title%",
+        "category": "%category.quecpython%",
         "icon": "$(play)"
       },
       {
         "command": "openQuecPython.runSelection",
-        "title": "Run Selection on Device",
-        "category": "QuecPython",
+        "title": "%command.runSelection.title%",
+        "category": "%category.quecpython%",
         "icon": "$(play-circle)"
       },
       {
         "command": "openQuecPython.uploadActiveFile",
-        "title": "Upload Active File to Device",
-        "category": "QuecPython",
+        "title": "%command.uploadActiveFile.title%",
+        "category": "%category.quecpython%",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "openQuecPython.syncWorkspace",
-        "title": "Sync Workspace to /usr",
-        "category": "QuecPython",
+        "title": "%command.syncWorkspace.title%",
+        "category": "%category.quecpython%",
         "icon": "$(sync)"
       },
       {
         "command": "openQuecPython.refreshDeviceFs",
-        "title": "Refresh Device File System",
-        "category": "QuecPython",
+        "title": "%command.refreshDeviceFs.title%",
+        "category": "%category.quecpython%",
         "icon": "$(refresh)"
       },
       {
         "command": "openQuecPython.toggleFsRoot",
-        "title": "Toggle Root (/usr <-> /)",
-        "category": "QuecPython",
+        "title": "%command.toggleFsRoot.title%",
+        "category": "%category.quecpython%",
         "icon": "$(root-folder)"
       },
       {
         "command": "openQuecPython.uploadToDeviceDir",
-        "title": "Upload File(s)...",
-        "category": "QuecPython",
+        "title": "%command.uploadToDeviceDir.title%",
+        "category": "%category.quecpython%",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "openQuecPython.uploadFolderToDeviceDir",
-        "title": "Upload Folder...",
-        "category": "QuecPython",
+        "title": "%command.uploadFolderToDeviceDir.title%",
+        "category": "%category.quecpython%",
         "icon": "$(folder)"
       },
       {
         "command": "openQuecPython.downloadDeviceFile",
-        "title": "Download File...",
-        "category": "QuecPython",
+        "title": "%command.downloadDeviceFile.title%",
+        "category": "%category.quecpython%",
         "icon": "$(cloud-download)"
       },
       {
         "command": "openQuecPython.viewDeviceFile",
-        "title": "View File",
-        "category": "QuecPython",
+        "title": "%command.viewDeviceFile.title%",
+        "category": "%category.quecpython%",
         "icon": "$(file-code)"
       },
       {
         "command": "openQuecPython.runDeviceFile",
-        "title": "Run File on Device",
-        "category": "QuecPython",
+        "title": "%command.runDeviceFile.title%",
+        "category": "%category.quecpython%",
         "icon": "$(play)"
       },
       {
         "command": "openQuecPython.createDeviceDir",
-        "title": "New Folder...",
-        "category": "QuecPython",
+        "title": "%command.createDeviceDir.title%",
+        "category": "%category.quecpython%",
         "icon": "$(new-folder)"
       },
       {
         "command": "openQuecPython.renameDeviceEntry",
-        "title": "Rename...",
-        "category": "QuecPython",
+        "title": "%command.renameDeviceEntry.title%",
+        "category": "%category.quecpython%",
         "icon": "$(edit)"
       },
       {
         "command": "openQuecPython.deleteDeviceEntry",
-        "title": "Delete",
-        "category": "QuecPython",
+        "title": "%command.deleteDeviceEntry.title%",
+        "category": "%category.quecpython%",
         "icon": "$(trash)"
       },
       {
         "command": "openQuecPython.initProject",
-        "title": "Init QuecPython Project",
-        "category": "QuecPython",
+        "title": "%command.initProject.title%",
+        "category": "%category.quecpython%",
         "icon": "$(new-file)"
       },
       {
         "command": "openQuecPython.configureStubs",
-        "title": "Configure IntelliSense Stubs",
-        "category": "QuecPython",
+        "title": "%command.configureStubs.title%",
+        "category": "%category.quecpython%",
         "icon": "$(sparkle)"
       },
       {
         "command": "openQuecPython.quickMenu",
-        "title": "Quick Menu",
-        "category": "QuecPython"
+        "title": "%command.quickMenu.title%",
+        "category": "%category.quecpython%"
       }
     ],
     "menus": {
@@ -390,7 +391,7 @@
       ]
     },
     "configuration": {
-      "title": "Open QuecPython",
+      "title": "%config.title%",
       "properties": {
         "openQuecPython.baudRate": {
           "type": "number",
@@ -405,7 +406,7 @@
             460800,
             921600
           ],
-          "description": "Default baud rate for QuecPython REPL serial connections."
+          "description": "%config.baudRate.description%"
         },
         "openQuecPython.atBaudRate": {
           "type": "number",
@@ -420,7 +421,7 @@
             460800,
             921600
           ],
-          "description": "Default baud rate for QuecPython AT command serial connections."
+          "description": "%config.atBaudRate.description%"
         },
         "openQuecPython.replMode": {
           "type": "string",
@@ -431,18 +432,18 @@
             "friendly"
           ],
           "enumDescriptions": [
-            "Try Raw REPL first and fall back to Friendly/Paste REPL automatically if unsupported.",
-            "Always use MicroPython Raw REPL (Ctrl-A / Ctrl-D).",
-            "Always use Friendly/Paste REPL with sentinel framing."
+            "%config.replMode.enumDescriptions.auto%",
+            "%config.replMode.enumDescriptions.raw%",
+            "%config.replMode.enumDescriptions.friendly%"
           ],
-          "description": "Protocol mode used to execute commands and file operations over the REPL port."
+          "description": "%config.replMode.description%"
         },
         "openQuecPython.transferChunkSize": {
           "type": "number",
           "default": 512,
           "minimum": 128,
           "maximum": 4096,
-          "description": "Raw byte chunk size per base64 transfer block during device file uploads and downloads."
+          "description": "%config.transferChunkSize.description%"
         },
         "openQuecPython.defaultRemoteRoot": {
           "type": "string",
@@ -451,7 +452,7 @@
             "/usr",
             "/"
           ],
-          "description": "Initial remote directory displayed in the Device File System explorer."
+          "description": "%config.defaultRemoteRoot.description%"
         },
         "openQuecPython.syncIgnorePatterns": {
           "type": "array",
@@ -470,43 +471,43 @@
             ".DS_Store",
             "quecpython.json"
           ],
-          "description": "File and directory patterns excluded when syncing the workspace to the device."
+          "description": "%config.syncIgnorePatterns.description%"
         },
         "openQuecPython.commandTimeoutMs": {
           "type": "number",
           "default": 5000,
           "minimum": 500,
           "maximum": 60000,
-          "description": "Default timeout (in milliseconds) for REPL and AT protocol commands."
+          "description": "%config.commandTimeoutMs.description%"
         },
         "openQuecPython.autoConnectLastPort": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically connect to the last remembered REPL/AT serial port when detected with matching device identity (path, VID, PID, serial number). Stops retrying in the current session after a failure until a connection succeeds."
+          "description": "%config.autoConnectLastPort.description%"
         },
         "openQuecPython.autoRefreshPorts": {
           "type": "boolean",
           "default": false,
-          "description": "Periodically refresh the serial port list while disconnected."
+          "description": "%config.autoRefreshPorts.description%"
         },
         "openQuecPython.autoRefreshIntervalMs": {
           "type": "number",
           "default": 5000,
           "minimum": 1000,
           "maximum": 300000,
-          "description": "Interval (in milliseconds) between automatic serial port refreshes while disconnected."
+          "description": "%config.autoRefreshIntervalMs.description%"
         },
         "openQuecPython.promptAutoRefreshPorts": {
           "type": "boolean",
           "default": true,
-          "description": "Prompt once per session to enable periodic serial port refresh when opening the Devices & Ports view or refreshing ports."
+          "description": "%config.promptAutoRefreshPorts.description%"
         }
       }
     },
     "languageModelTools": [
       {
         "name": "quecpython_list_ports",
-        "displayName": "QuecPython: List Serial Ports & Status",
+        "displayName": "%tool.listPorts.displayName%",
         "toolReferenceName": "quecpythonPorts",
         "canBeReferencedInPrompt": true,
         "icon": "$(plug)",
@@ -515,7 +516,7 @@
           "serial",
           "iot"
         ],
-        "userDescription": "List detected serial ports (with Quectel role hints) and current REPL/AT connection status.",
+        "userDescription": "%tool.listPorts.userDescription%",
         "modelDescription": "Lists all available serial ports on the host with Quectel USB classification (module name, interface number, vendor, and port role hint such as 'repl', 'at', 'diag', 'modem', or 'uart') along with the current QuecPython REPL and AT connection status (connected port path, baud rate, active REPL mode, and last used port). Use this tool first to inspect connection state or find the right serial port before calling quecpython_manage_connection.",
         "inputSchema": {
           "type": "object",
@@ -524,7 +525,7 @@
       },
       {
         "name": "quecpython_manage_connection",
-        "displayName": "QuecPython: Connect or Disconnect Port",
+        "displayName": "%tool.manageConnection.displayName%",
         "toolReferenceName": "quecpythonConnect",
         "canBeReferencedInPrompt": true,
         "icon": "$(plug)",
@@ -533,7 +534,7 @@
           "serial",
           "iot"
         ],
-        "userDescription": "Connect or disconnect a QuecPython REPL or AT serial port.",
+        "userDescription": "%tool.manageConnection.userDescription%",
         "modelDescription": "Connects or disconnects the QuecPython REPL or AT serial port. Use role='repl' for running Python code and accessing the device filesystem, and role='at' for sending AT commands. When action='connect', port_path is required (obtain valid port paths from quecpython_list_ports). When action='disconnect', port_path is ignored.",
         "inputSchema": {
           "type": "object",
@@ -571,7 +572,7 @@
       },
       {
         "name": "quecpython_run_python",
-        "displayName": "QuecPython: Run Python on Device",
+        "displayName": "%tool.runPython.displayName%",
         "toolReferenceName": "quecpythonRun",
         "canBeReferencedInPrompt": true,
         "icon": "$(play)",
@@ -581,7 +582,7 @@
           "python",
           "iot"
         ],
-        "userDescription": "Execute Python code or run an existing Python file on the connected QuecPython device.",
+        "userDescription": "%tool.runPython.userDescription%",
         "modelDescription": "Executes inline Python code or runs an existing Python file on the connected QuecPython device over the REPL port and returns stdout, stderr, success status, and REPL mode used. Provide exactly one of 'code' or 'remote_path'. Requires an active REPL connection. Defaults to a 15000ms timeout; pass timeout_ms=0 for no timeout (waits until completion or user cancellation). If execution times out or is cancelled, the device is interrupted with Ctrl-C and any partial stdout captured so far is returned.",
         "inputSchema": {
           "type": "object",
@@ -604,7 +605,7 @@
       },
       {
         "name": "quecpython_control_repl",
-        "displayName": "QuecPython: Control REPL (Interrupt / Soft Reset)",
+        "displayName": "%tool.controlRepl.displayName%",
         "toolReferenceName": "quecpythonReplControl",
         "canBeReferencedInPrompt": true,
         "icon": "$(debug-restart)",
@@ -613,7 +614,7 @@
           "repl",
           "iot"
         ],
-        "userDescription": "Interrupt running code (Ctrl-C) or soft-reset the QuecPython device (Ctrl-D).",
+        "userDescription": "%tool.controlRepl.userDescription%",
         "modelDescription": "Sends a control signal to the connected QuecPython REPL: 'interrupt' sends Ctrl-C to stop currently running Python code, and 'soft_reset' sends Ctrl-D to perform a soft reset of the MicroPython VM. Requires an active REPL connection.",
         "inputSchema": {
           "type": "object",
@@ -634,7 +635,7 @@
       },
       {
         "name": "quecpython_list_files",
-        "displayName": "QuecPython: List Device Files",
+        "displayName": "%tool.listFiles.displayName%",
         "toolReferenceName": "quecpythonLs",
         "canBeReferencedInPrompt": true,
         "icon": "$(folder-opened)",
@@ -643,7 +644,7 @@
           "filesystem",
           "iot"
         ],
-        "userDescription": "List files and directories on the connected QuecPython device.",
+        "userDescription": "%tool.listFiles.userDescription%",
         "modelDescription": "Lists files and directories at the specified path on the connected QuecPython device, returning each entry's name, normalized path, type ('file' or 'directory'), and size in bytes. Defaults to '/usr' if remote_path is omitted. Requires an active REPL connection.",
         "inputSchema": {
           "type": "object",
@@ -657,7 +658,7 @@
       },
       {
         "name": "quecpython_read_file",
-        "displayName": "QuecPython: Read Device File",
+        "displayName": "%tool.readFile.displayName%",
         "toolReferenceName": "quecpythonReadFile",
         "canBeReferencedInPrompt": true,
         "icon": "$(file-code)",
@@ -666,7 +667,7 @@
           "filesystem",
           "iot"
         ],
-        "userDescription": "Read a UTF-8 text file from the connected QuecPython device.",
+        "userDescription": "%tool.readFile.userDescription%",
         "modelDescription": "Reads a UTF-8 text file from the connected QuecPython device and returns its path, size in bytes, and text content. Binary files and files larger than 256 KB are rejected with an error. Requires an active REPL connection.",
         "inputSchema": {
           "type": "object",
@@ -683,7 +684,7 @@
       },
       {
         "name": "quecpython_write_file",
-        "displayName": "QuecPython: Write or Upload Device File",
+        "displayName": "%tool.writeFile.displayName%",
         "toolReferenceName": "quecpythonWriteFile",
         "canBeReferencedInPrompt": true,
         "icon": "$(cloud-upload)",
@@ -692,7 +693,7 @@
           "filesystem",
           "iot"
         ],
-        "userDescription": "Write text content or upload a local file to the connected QuecPython device.",
+        "userDescription": "%tool.writeFile.userDescription%",
         "modelDescription": "Writes a file to the connected QuecPython device over REPL. Provide remote_path and exactly one of 'content' (UTF-8 text to write directly) or 'local_path' (absolute path to a local file on disk to upload, supporting both text and binary files). Parent directories on the device are created automatically by default. Requires an active REPL connection.",
         "inputSchema": {
           "type": "object",
@@ -721,7 +722,7 @@
       },
       {
         "name": "quecpython_manage_fs",
-        "displayName": "QuecPython: Create Directory or Rename Entry",
+        "displayName": "%tool.manageFs.displayName%",
         "toolReferenceName": "quecpythonFsManage",
         "canBeReferencedInPrompt": true,
         "icon": "$(new-folder)",
@@ -730,7 +731,7 @@
           "filesystem",
           "iot"
         ],
-        "userDescription": "Create a directory or rename/move a file or directory on the connected QuecPython device.",
+        "userDescription": "%tool.manageFs.userDescription%",
         "modelDescription": "Performs non-destructive filesystem management on the connected QuecPython device: 'mkdir' creates a directory at remote_path (recursively by default), and 'rename' moves or renames remote_path to new_path. Requires an active REPL connection.",
         "inputSchema": {
           "type": "object",
@@ -764,7 +765,7 @@
       },
       {
         "name": "quecpython_delete_entry",
-        "displayName": "QuecPython: Delete Device File or Directory",
+        "displayName": "%tool.deleteEntry.displayName%",
         "toolReferenceName": "quecpythonDelete",
         "canBeReferencedInPrompt": true,
         "icon": "$(trash)",
@@ -773,7 +774,7 @@
           "filesystem",
           "iot"
         ],
-        "userDescription": "Delete a file or directory on the connected QuecPython device.",
+        "userDescription": "%tool.deleteEntry.userDescription%",
         "modelDescription": "Permanently deletes a file or directory on the connected QuecPython device. For non-empty directories, set recursive=true. Cannot delete root '/'. Requires an active REPL connection.",
         "inputSchema": {
           "type": "object",
@@ -794,7 +795,7 @@
       },
       {
         "name": "quecpython_send_at",
-        "displayName": "QuecPython: Send AT Command",
+        "displayName": "%tool.sendAt.displayName%",
         "toolReferenceName": "quecpythonAt",
         "canBeReferencedInPrompt": true,
         "icon": "$(radio-tower)",
@@ -804,7 +805,7 @@
           "cellular",
           "iot"
         ],
-        "userDescription": "Send an AT command to the connected Quectel module and return the parsed response.",
+        "userDescription": "%tool.sendAt.userDescription%",
         "modelDescription": "Sends an AT command (such as 'AT', 'ATI', 'AT+QVERSION', 'AT+CSQ', 'AT+CPIN?', 'AT+CEREG?', 'AT+CGPADDR') over the connected QuecPython AT serial port and returns the parsed response status ('OK', 'ERROR', or 'TIMEOUT'), response lines, and any error code. Requires an active AT connection. Defaults to the extension's commandTimeoutMs setting; pass timeout_ms=0 for no timeout.",
         "inputSchema": {
           "type": "object",

@@ -27,10 +27,21 @@ vi.mock('vscode', () => {
     }
   }
 
+  const formatL10n = (message: string, ...args: unknown[]): string => {
+    let result = message;
+    for (let i = 0; i < args.length; i += 1) {
+      result = result.split(`{${i}}`).join(String(args[i]));
+    }
+    return result;
+  };
+
   return {
     MarkdownString: MockMarkdownString,
     LanguageModelTextPart: MockLanguageModelTextPart,
     LanguageModelToolResult: MockLanguageModelToolResult,
+    l10n: {
+      t: formatL10n,
+    },
     lm: {
       registerTool: vi.fn((name: string, tool: { prepareInvocation?: Function; invoke: Function }) => {
         registeredTools.set(name, tool);

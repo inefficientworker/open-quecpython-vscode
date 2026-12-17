@@ -24,7 +24,9 @@ export class DeviceFsTreeItem extends vscode.TreeItem {
     );
 
     this.entry = entry;
-    this.tooltip = `${entry.path}${isDir ? ' (Directory)' : ` (${formatByteSize(entry.size)})`}`;
+    this.tooltip = isDir
+      ? vscode.l10n.t('{0} (Directory)', entry.path)
+      : `${entry.path} (${formatByteSize(entry.size)})`;
 
     if (isDir) {
       this.contextValue = 'fsDir';
@@ -35,7 +37,7 @@ export class DeviceFsTreeItem extends vscode.TreeItem {
       this.iconPath = new vscode.ThemeIcon('file-code');
       this.command = {
         command: 'openQuecPython.viewDeviceFile',
-        title: 'View File',
+        title: vscode.l10n.t('View File'),
         arguments: [this],
       };
     } else {
@@ -44,7 +46,7 @@ export class DeviceFsTreeItem extends vscode.TreeItem {
       this.iconPath = vscode.ThemeIcon.File;
       this.command = {
         command: 'openQuecPython.viewDeviceFile',
-        title: 'View File',
+        title: vscode.l10n.t('View File'),
         arguments: [this],
       };
     }
@@ -116,7 +118,9 @@ export class DeviceFsTreeProvider
       .then((entries) => entries.map((entry) => new DeviceFsTreeItem(entry)))
       .catch((err) => {
         const msg = err instanceof Error ? err.message : String(err);
-        void vscode.window.showErrorMessage(`Failed to list ${targetDir}: ${msg}`);
+        void vscode.window.showErrorMessage(
+          vscode.l10n.t('Failed to list {0}: {1}', targetDir, msg),
+        );
         return [];
       })
       .finally(() => {

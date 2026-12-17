@@ -112,14 +112,14 @@ class AtPseudoterminal implements vscode.Pseudoterminal {
     const session = this.connectionManager.getAtSession();
     if (!session || !session.isOpen) {
       this.writeEmitter.fire(
-        '\x1b[33m[AT port is disconnected. Connect an AT port in the QuecPython sidebar.]\x1b[0m\r\n',
+        `\x1b[33m${vscode.l10n.t('[AT port is disconnected. Connect an AT port in the QuecPython sidebar.]')}\x1b[0m\r\n`,
       );
       return;
     }
 
     void session.writeInteractive(trimmed + '\r\n').catch((err) => {
       const msg = err instanceof Error ? err.message : String(err);
-      this.writeEmitter.fire(`\r\n[AT write error: ${msg}]\r\n`);
+      this.writeEmitter.fire(`\r\n${vscode.l10n.t('[AT write error: {0}]', msg)}\r\n`);
     });
   }
 
@@ -176,7 +176,9 @@ class AtPseudoterminal implements vscode.Pseudoterminal {
 
     if (!current || !current.isOpen) {
       if (hadSession || !isReconnectEvent) {
-        this.writeEmitter.fire('\r\n\x1b[33m[QuecPython AT port disconnected]\x1b[0m\r\n');
+        this.writeEmitter.fire(
+          `\r\n\x1b[33m${vscode.l10n.t('[QuecPython AT port disconnected]')}\x1b[0m\r\n`,
+        );
       }
       return;
     }
@@ -186,8 +188,8 @@ class AtPseudoterminal implements vscode.Pseudoterminal {
     const baud = this.connectionManager.getAtBaudRate() ?? 115200;
 
     this.writeEmitter.fire(
-      `\x1b[36m[Open QuecPython AT Terminal connected: ${port} @ ${baud} baud]\x1b[0m\r\n` +
-        `\x1b[90mType an AT command and press Enter (Up/Down for history).\x1b[0m\r\n`,
+      `\x1b[36m${vscode.l10n.t('[Open QuecPython AT Terminal connected: {0} @ {1} baud]', port, baud)}\x1b[0m\r\n` +
+        `\x1b[90m${vscode.l10n.t('Type an AT command and press Enter (Up/Down for history).')}\x1b[0m\r\n`,
     );
 
     this.unsubData = current.onInteractiveData((chunk) => {

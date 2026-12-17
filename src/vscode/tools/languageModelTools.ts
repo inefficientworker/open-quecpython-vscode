@@ -155,7 +155,10 @@ function validateTimeoutMs(timeoutMs: number | undefined, fallback: number): num
 }
 
 function formatCodeFence(content: string, language = ''): string {
-  const preview = content.length > 1200 ? `${content.slice(0, 1200)}\n... (${content.length - 1200} more chars)` : content;
+  const preview =
+    content.length > 1200
+      ? `${content.slice(0, 1200)}\n${vscode.l10n.t('... ({0} more chars)', content.length - 1200)}`
+      : content;
   const fence = preview.includes('```') ? '~~~~' : '```';
   return `${fence}${language}\n${preview}\n${fence}`;
 }
@@ -165,7 +168,7 @@ class ListPortsTool implements vscode.LanguageModelTool<Record<string, never>> {
 
   public prepareInvocation(): vscode.PreparedToolInvocation {
     return {
-      invocationMessage: 'Listing QuecPython serial ports and connection status',
+      invocationMessage: vscode.l10n.t('Listing QuecPython serial ports and connection status'),
     };
   }
 
@@ -218,14 +221,24 @@ class ManageConnectionTool implements vscode.LanguageModelTool<ManageConnectionI
     const roleLabel = role === 'at' ? 'AT' : 'REPL';
 
     if (action === 'connect') {
-      const target = portPath ?? '(unspecified port)';
-      const baudSuffix = baudRate !== undefined ? ` at ${baudRate} baud` : '';
+      const target = portPath ?? vscode.l10n.t('(unspecified port)');
       return {
-        invocationMessage: `Connecting QuecPython ${roleLabel} port ${target}`,
+        invocationMessage: vscode.l10n.t('Connecting QuecPython {0} port {1}', roleLabel, target),
         confirmationMessages: {
-          title: `Connect QuecPython ${roleLabel} Port`,
+          title: vscode.l10n.t('Connect QuecPython {0} Port', roleLabel),
           message: new vscode.MarkdownString(
-            `Connect QuecPython **${roleLabel}** serial port \`${target}\`${baudSuffix}?`,
+            baudRate !== undefined
+              ? vscode.l10n.t(
+                  'Connect QuecPython **{0}** serial port `{1}` at {2} baud?',
+                  roleLabel,
+                  target,
+                  baudRate,
+                )
+              : vscode.l10n.t(
+                  'Connect QuecPython **{0}** serial port `{1}`?',
+                  roleLabel,
+                  target,
+                ),
           ),
         },
       };
@@ -236,11 +249,17 @@ class ManageConnectionTool implements vscode.LanguageModelTool<ManageConnectionI
         ? this.deps.connectionManager.getAtPortPath()
         : this.deps.connectionManager.getReplPortPath();
     return {
-      invocationMessage: `Disconnecting QuecPython ${roleLabel} port`,
+      invocationMessage: vscode.l10n.t('Disconnecting QuecPython {0} port', roleLabel),
       confirmationMessages: {
-        title: `Disconnect QuecPython ${roleLabel} Port`,
+        title: vscode.l10n.t('Disconnect QuecPython {0} Port', roleLabel),
         message: new vscode.MarkdownString(
-          `Disconnect QuecPython **${roleLabel}** serial port${currentPort ? ` (\`${currentPort}\`)` : ''}?`,
+          currentPort
+            ? vscode.l10n.t(
+                'Disconnect QuecPython **{0}** serial port (`{1}`)?',
+                roleLabel,
+                currentPort,
+              )
+            : vscode.l10n.t('Disconnect QuecPython **{0}** serial port?', roleLabel),
         ),
       },
     };
@@ -314,28 +333,32 @@ class RunPythonTool implements vscode.LanguageModelTool<RunPythonInput> {
     const { code, remote_path: remotePath, timeout_ms: timeoutMs } = options.input;
     const timeoutLabel =
       timeoutMs === 0
-        ? 'no timeout'
-        : `timeout: ${timeoutMs ?? DEFAULT_RUN_PYTHON_TIMEOUT_MS}ms`;
+        ? vscode.l10n.t('no timeout')
+        : vscode.l10n.t('timeout: {0}ms', timeoutMs ?? DEFAULT_RUN_PYTHON_TIMEOUT_MS);
 
     if (remotePath && !code) {
       const normalized = normalizeRemotePath(remotePath);
       return {
-        invocationMessage: `Running ${normalized} on QuecPython device`,
+        invocationMessage: vscode.l10n.t('Running {0} on QuecPython device', normalized),
         confirmationMessages: {
-          title: 'Run Python File on QuecPython Device',
+          title: vscode.l10n.t('Run Python File on QuecPython Device'),
           message: new vscode.MarkdownString(
-            `Run \`${normalized}\` on the connected QuecPython device (${timeoutLabel})?`,
+            vscode.l10n.t(
+              'Run `{0}` on the connected QuecPython device ({1})?',
+              normalized,
+              timeoutLabel,
+            ),
           ),
         },
       };
     }
 
     return {
-      invocationMessage: 'Running Python code on QuecPython device',
+      invocationMessage: vscode.l10n.t('Running Python code on QuecPython device'),
       confirmationMessages: {
-        title: 'Run Python Code on QuecPython Device',
+        title: vscode.l10n.t('Run Python Code on QuecPython Device'),
         message: new vscode.MarkdownString(
-          `Execute the following Python code on the connected QuecPython device (${timeoutLabel})?\n\n${formatCodeFence(code ?? '', 'python')}`,
+          `${vscode.l10n.t('Execute the following Python code on the connected QuecPython device ({0})?', timeoutLabel)}\n\n${formatCodeFence(code ?? '', 'python')}`,
         ),
       },
     };
@@ -439,22 +462,26 @@ class ControlReplTool implements vscode.LanguageModelTool<ControlReplInput> {
     const { action } = options.input;
     if (action === 'soft_reset') {
       return {
-        invocationMessage: 'Soft-resetting QuecPython device (Ctrl-D)',
+        invocationMessage: vscode.l10n.t('Soft-resetting QuecPython device (Ctrl-D)'),
         confirmationMessages: {
-          title: 'Soft Reset QuecPython Device',
+          title: vscode.l10n.t('Soft Reset QuecPython Device'),
           message: new vscode.MarkdownString(
-            'Send **Ctrl-D** to soft-reset the connected QuecPython device? Running code and volatile state will be reset.',
+            vscode.l10n.t(
+              'Send **Ctrl-D** to soft-reset the connected QuecPython device? Running code and volatile state will be reset.',
+            ),
           ),
         },
       };
     }
 
     return {
-      invocationMessage: 'Interrupting running QuecPython code (Ctrl-C)',
+      invocationMessage: vscode.l10n.t('Interrupting running QuecPython code (Ctrl-C)'),
       confirmationMessages: {
-        title: 'Interrupt QuecPython REPL',
+        title: vscode.l10n.t('Interrupt QuecPython REPL'),
         message: new vscode.MarkdownString(
-          'Send **Ctrl-C** to interrupt any currently running code on the QuecPython device?',
+          vscode.l10n.t(
+            'Send **Ctrl-C** to interrupt any currently running code on the QuecPython device?',
+          ),
         ),
       },
     };
@@ -486,7 +513,7 @@ class ListFilesTool implements vscode.LanguageModelTool<ListFilesInput> {
   ): vscode.PreparedToolInvocation {
     const target = normalizeRemotePath(options.input.remote_path ?? '/usr');
     return {
-      invocationMessage: `Listing QuecPython device directory ${target}`,
+      invocationMessage: vscode.l10n.t('Listing QuecPython device directory {0}', target),
     };
   }
 
@@ -512,7 +539,7 @@ class ReadFileTool implements vscode.LanguageModelTool<ReadFileInput> {
   ): vscode.PreparedToolInvocation {
     const target = normalizeRemotePath(options.input.remote_path);
     return {
-      invocationMessage: `Reading QuecPython device file ${target}`,
+      invocationMessage: vscode.l10n.t('Reading QuecPython device file {0}', target),
     };
   }
 
@@ -570,11 +597,15 @@ class WriteFileTool implements vscode.LanguageModelTool<WriteFileInput> {
 
     if (localPath && content === undefined) {
       return {
-        invocationMessage: `Uploading ${localPath} to ${target}`,
+        invocationMessage: vscode.l10n.t('Uploading {0} to {1}', localPath, target),
         confirmationMessages: {
-          title: 'Upload File to QuecPython Device',
+          title: vscode.l10n.t('Upload File to QuecPython Device'),
           message: new vscode.MarkdownString(
-            `Upload local file \`${localPath}\` to device path \`${target}\`? Existing file at destination will be overwritten.`,
+            vscode.l10n.t(
+              'Upload local file `{0}` to device path `{1}`? Existing file at destination will be overwritten.',
+              localPath,
+              target,
+            ),
           ),
         },
       };
@@ -582,11 +613,11 @@ class WriteFileTool implements vscode.LanguageModelTool<WriteFileInput> {
 
     const byteCount = content !== undefined ? Buffer.byteLength(content, 'utf8') : 0;
     return {
-      invocationMessage: `Writing ${target} on QuecPython device`,
+      invocationMessage: vscode.l10n.t('Writing {0} on QuecPython device', target),
       confirmationMessages: {
-        title: 'Write File to QuecPython Device',
+        title: vscode.l10n.t('Write File to QuecPython Device'),
         message: new vscode.MarkdownString(
-          `Write **${byteCount} bytes** to device path \`${target}\`? Existing file at destination will be overwritten.\n\n${formatCodeFence(content ?? '')}`,
+          `${vscode.l10n.t('Write **{0} bytes** to device path `{1}`? Existing file at destination will be overwritten.', byteCount, target)}\n\n${formatCodeFence(content ?? '')}`,
         ),
       },
     };
@@ -645,24 +676,31 @@ class ManageFsTool implements vscode.LanguageModelTool<ManageFsInput> {
     const normalizedPath = normalizeRemotePath(remotePath);
 
     if (action === 'rename') {
-      const normalizedNew = newPath ? normalizeRemotePath(newPath) : '(unspecified)';
+      const normalizedNew = newPath ? normalizeRemotePath(newPath) : vscode.l10n.t('(unspecified)');
       return {
-        invocationMessage: `Renaming ${normalizedPath} to ${normalizedNew}`,
+        invocationMessage: vscode.l10n.t('Renaming {0} to {1}', normalizedPath, normalizedNew),
         confirmationMessages: {
-          title: 'Rename Entry on QuecPython Device',
+          title: vscode.l10n.t('Rename Entry on QuecPython Device'),
           message: new vscode.MarkdownString(
-            `Rename \`${normalizedPath}\` to \`${normalizedNew}\` on the QuecPython device?`,
+            vscode.l10n.t(
+              'Rename `{0}` to `{1}` on the QuecPython device?',
+              normalizedPath,
+              normalizedNew,
+            ),
           ),
         },
       };
     }
 
     return {
-      invocationMessage: `Creating directory ${normalizedPath} on QuecPython device`,
+      invocationMessage: vscode.l10n.t(
+        'Creating directory {0} on QuecPython device',
+        normalizedPath,
+      ),
       confirmationMessages: {
-        title: 'Create Directory on QuecPython Device',
+        title: vscode.l10n.t('Create Directory on QuecPython Device'),
         message: new vscode.MarkdownString(
-          `Create directory \`${normalizedPath}\` on the QuecPython device?`,
+          vscode.l10n.t('Create directory `{0}` on the QuecPython device?', normalizedPath),
         ),
       },
     };
@@ -712,11 +750,19 @@ class DeleteEntryTool implements vscode.LanguageModelTool<DeleteEntryInput> {
     const normalizedPath = normalizeRemotePath(options.input.remote_path);
     const recursive = options.input.recursive === true;
     return {
-      invocationMessage: `Deleting ${normalizedPath} on QuecPython device`,
+      invocationMessage: vscode.l10n.t('Deleting {0} on QuecPython device', normalizedPath),
       confirmationMessages: {
-        title: 'Delete Entry on QuecPython Device',
+        title: vscode.l10n.t('Delete Entry on QuecPython Device'),
         message: new vscode.MarkdownString(
-          `Permanently delete \`${normalizedPath}\`${recursive ? ' **recursively (including all contents)**' : ''} on the QuecPython device?`,
+          recursive
+            ? vscode.l10n.t(
+                'Permanently delete `{0}` **recursively (including all contents)** on the QuecPython device?',
+                normalizedPath,
+              )
+            : vscode.l10n.t(
+                'Permanently delete `{0}` on the QuecPython device?',
+                normalizedPath,
+              ),
         ),
       },
     };
@@ -761,11 +807,11 @@ class SendAtTool implements vscode.LanguageModelTool<SendAtInput> {
   ): vscode.PreparedToolInvocation {
     const command = options.input.command.trim();
     return {
-      invocationMessage: `Sending AT command: ${command}`,
+      invocationMessage: vscode.l10n.t('Sending AT command: {0}', command),
       confirmationMessages: {
-        title: 'Send AT Command to Quectel Module',
+        title: vscode.l10n.t('Send AT Command to Quectel Module'),
         message: new vscode.MarkdownString(
-          `Send the following AT command to the connected Quectel module?\n\n${formatCodeFence(command)}`,
+          `${vscode.l10n.t('Send the following AT command to the connected Quectel module?')}\n\n${formatCodeFence(command)}`,
         ),
       },
     };

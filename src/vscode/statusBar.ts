@@ -26,16 +26,20 @@ export class StatusBarController implements vscode.Disposable {
     const atBaud = this.connectionManager.getAtBaudRate();
 
     if (!replConnected && !atConnected) {
-      this.item.text = '$(plug) QuecPython: Disconnected';
-      this.item.tooltip = 'Click to connect a QuecPython REPL or AT serial port';
+      this.item.text = `$(plug) ${vscode.l10n.t('QuecPython: Disconnected')}`;
+      this.item.tooltip = vscode.l10n.t('Click to connect a QuecPython REPL or AT serial port');
       return;
     }
 
     if (replConnected && atConnected) {
       this.item.text = `$(circuit-board) QPY: ${replPort} | AT: ${atPort}`;
-      this.item.tooltip =
-        `REPL: ${replPort} (${replBaud} baud)\n` +
-        `AT: ${atPort} (${atBaud} baud)\nClick for QuecPython Quick Menu`;
+      this.item.tooltip = vscode.l10n.t(
+        'REPL: {0} ({1} baud)\nAT: {2} ({3} baud)\nClick for QuecPython Quick Menu',
+        replPort ?? '',
+        replBaud ?? '',
+        atPort ?? '',
+        atBaud ?? '',
+      );
       return;
     }
 
@@ -43,12 +47,20 @@ export class StatusBarController implements vscode.Disposable {
       const mode = this.connectionManager.getReplClient()?.getActiveMode();
       const modeText = mode ? ` [${mode}]` : '';
       this.item.text = `$(circuit-board) QPY REPL: ${replPort} (${replBaud})${modeText}`;
-      this.item.tooltip = `Connected to QuecPython REPL on ${replPort} @ ${replBaud} baud\nClick for QuecPython Quick Menu`;
+      this.item.tooltip = vscode.l10n.t(
+        'Connected to QuecPython REPL on {0} @ {1} baud\nClick for QuecPython Quick Menu',
+        replPort ?? '',
+        replBaud ?? '',
+      );
       return;
     }
 
     this.item.text = `$(radio-tower) QPY AT: ${atPort} (${atBaud})`;
-    this.item.tooltip = `Connected to QuecPython AT on ${atPort} @ ${atBaud} baud\nClick for QuecPython Quick Menu`;
+    this.item.tooltip = vscode.l10n.t(
+      'Connected to QuecPython AT on {0} @ {1} baud\nClick for QuecPython Quick Menu',
+      atPort ?? '',
+      atBaud ?? '',
+    );
   }
 
   public dispose(): void {

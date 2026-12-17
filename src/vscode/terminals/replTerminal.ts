@@ -46,7 +46,9 @@ export class ReplPseudoterminal implements vscode.Pseudoterminal {
     const session = this.connectionManager.getReplSession();
     if (!session || !session.isOpen) {
       if (data === '\r' || data === '\n') {
-        this.writeEmitter.fire('\r\n[QuecPython REPL is disconnected. Connect a REPL port in the QuecPython sidebar.]\r\n');
+        this.writeEmitter.fire(
+          `\r\n${vscode.l10n.t('[QuecPython REPL is disconnected. Connect a REPL port in the QuecPython sidebar.]')}\r\n`,
+        );
       }
       return;
     }
@@ -56,7 +58,7 @@ export class ReplPseudoterminal implements vscode.Pseudoterminal {
 
     void session.writeInteractive(data).catch((err) => {
       const msg = err instanceof Error ? err.message : String(err);
-      this.writeEmitter.fire(`\r\n[Write error: ${msg}]\r\n`);
+      this.writeEmitter.fire(`\r\n${vscode.l10n.t('[Write error: {0}]', msg)}\r\n`);
     });
   }
 
@@ -78,7 +80,7 @@ export class ReplPseudoterminal implements vscode.Pseudoterminal {
     if (!current || !current.isOpen) {
       if (hadSession || !isReconnectEvent) {
         this.writeEmitter.fire(
-          '\r\n\x1b[33m[QuecPython REPL disconnected]\x1b[0m\r\n',
+          `\r\n\x1b[33m${vscode.l10n.t('[QuecPython REPL disconnected]')}\x1b[0m\r\n`,
         );
       }
       return;
@@ -90,8 +92,8 @@ export class ReplPseudoterminal implements vscode.Pseudoterminal {
     const baud = this.connectionManager.getReplBaudRate() ?? 115200;
 
     this.writeEmitter.fire(
-      `\x1b[36m[Open QuecPython REPL connected: ${port} @ ${baud} baud]\x1b[0m\r\n` +
-        `\x1b[90mTips: Ctrl-C interrupt | Ctrl-D soft reset\x1b[0m\r\n`,
+      `\x1b[36m${vscode.l10n.t('[Open QuecPython REPL connected: {0} @ {1} baud]', port, baud)}\x1b[0m\r\n` +
+        `\x1b[90m${vscode.l10n.t('Tips: Ctrl-C interrupt | Ctrl-D soft reset')}\x1b[0m\r\n`,
     );
 
     this.unsubData = current.onInteractiveData((chunk) => {

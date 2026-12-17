@@ -58,7 +58,7 @@ export async function configureStubs(context: vscode.ExtensionContext): Promise<
     }
   } catch {
     void vscode.window.showErrorMessage(
-      `QuecPython stubs directory was not found at ${stubsDir}.`,
+      vscode.l10n.t('QuecPython stubs directory was not found at {0}.', stubsDir),
     );
     return undefined;
   }
@@ -103,7 +103,7 @@ export async function configureStubs(context: vscode.ExtensionContext): Promise<
   }
 
   void vscode.window.showInformationMessage(
-    `Configured Pylance/Pyright IntelliSense stubs: ${stubsDir}`,
+    vscode.l10n.t('Configured Pylance/Pyright IntelliSense stubs: {0}', stubsDir),
   );
   return stubsDir;
 }
@@ -112,7 +112,7 @@ export async function initProject(context: vscode.ExtensionContext): Promise<voi
   const folders = vscode.workspace.workspaceFolders;
   if (!folders || folders.length === 0) {
     void vscode.window.showWarningMessage(
-      'Open a folder or workspace first before initializing a QuecPython project.',
+      vscode.l10n.t('Open a folder or workspace first before initializing a QuecPython project.'),
     );
     return;
   }
@@ -120,7 +120,9 @@ export async function initProject(context: vscode.ExtensionContext): Promise<voi
   let targetFolder = folders[0];
   if (folders.length > 1) {
     const picked = await vscode.window.showWorkspaceFolderPick({
-      placeHolder: 'Select workspace folder to initialize as a QuecPython project',
+      placeHolder: vscode.l10n.t(
+        'Select workspace folder to initialize as a QuecPython project',
+      ),
     });
     if (!picked) {
       return;
@@ -135,10 +137,12 @@ export async function initProject(context: vscode.ExtensionContext): Promise<voi
   if (!(await fileExists(mainPyPath))) {
     await fs.writeFile(mainPyPath, STARTER_MAIN_PY, 'utf8');
   } else {
-    const choice = await vscode.window.showQuickPick(['Keep existing main.py', 'Overwrite main.py'], {
-      placeHolder: 'main.py already exists in this workspace',
+    const keepLabel = vscode.l10n.t('Keep existing main.py');
+    const overwriteLabel = vscode.l10n.t('Overwrite main.py');
+    const choice = await vscode.window.showQuickPick([keepLabel, overwriteLabel], {
+      placeHolder: vscode.l10n.t('main.py already exists in this workspace'),
     });
-    if (choice === 'Overwrite main.py') {
+    if (choice === overwriteLabel) {
       await fs.writeFile(mainPyPath, STARTER_MAIN_PY, 'utf8');
     }
   }
@@ -151,5 +155,5 @@ export async function initProject(context: vscode.ExtensionContext): Promise<voi
 
   const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(mainPyPath));
   await vscode.window.showTextDocument(doc);
-  void vscode.window.showInformationMessage('QuecPython project initialized.');
+  void vscode.window.showInformationMessage(vscode.l10n.t('QuecPython project initialized.'));
 }

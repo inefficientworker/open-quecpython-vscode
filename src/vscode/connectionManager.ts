@@ -208,14 +208,16 @@ export class ConnectionManager implements vscode.Disposable {
         this.changeEmitter.fire();
         if (!wasExpected) {
           void vscode.window.showWarningMessage(
-            `QuecPython REPL serial port ${portPath} disconnected.`,
+            vscode.l10n.t('QuecPython REPL serial port {0} disconnected.', portPath),
           );
         }
       }
     });
 
     session.onError((err) => {
-      void vscode.window.showErrorMessage(`QuecPython REPL error (${portPath}): ${err.message}`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('QuecPython REPL error ({0}): {1}', portPath, err.message),
+      );
     });
 
     await session.open();
@@ -287,14 +289,16 @@ export class ConnectionManager implements vscode.Disposable {
         this.changeEmitter.fire();
         if (!wasExpected) {
           void vscode.window.showWarningMessage(
-            `QuecPython AT serial port ${portPath} disconnected.`,
+            vscode.l10n.t('QuecPython AT serial port {0} disconnected.', portPath),
           );
         }
       }
     });
 
     session.onError((err) => {
-      void vscode.window.showErrorMessage(`QuecPython AT error (${portPath}): ${err.message}`);
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t('QuecPython AT error ({0}): {1}', portPath, err.message),
+      );
     });
 
     await session.open();

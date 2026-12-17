@@ -221,12 +221,15 @@ export class PortMonitor implements vscode.Disposable {
 
     this.hasPromptedThisSession = true;
 
-    const enableAction = 'Enable';
-    const configureAction = 'Configure Interval';
-    const dismissAction = "Don't Ask Again";
+    const enableAction = vscode.l10n.t('Enable');
+    const configureAction = vscode.l10n.t('Configure Interval');
+    const dismissAction = vscode.l10n.t("Don't Ask Again");
 
     const choice = await this.showInformationMessageFn(
-      `Enable periodic serial port refresh while disconnected? (Current interval: ${formatInterval(settings.autoRefreshIntervalMs)})`,
+      vscode.l10n.t(
+        'Enable periodic serial port refresh while disconnected? (Current interval: {0})',
+        formatInterval(settings.autoRefreshIntervalMs),
+      ),
       enableAction,
       configureAction,
       dismissAction,
@@ -241,7 +244,11 @@ export class PortMonitor implements vscode.Disposable {
       this.syncTimer();
     } else if (choice === configureAction) {
       const input = await this.showInputBoxFn({
-        prompt: `Serial port auto-refresh interval in milliseconds (${MIN_AUTO_REFRESH_INTERVAL_MS}–${MAX_AUTO_REFRESH_INTERVAL_MS})`,
+        prompt: vscode.l10n.t(
+          'Serial port auto-refresh interval in milliseconds ({0}–{1})',
+          MIN_AUTO_REFRESH_INTERVAL_MS,
+          MAX_AUTO_REFRESH_INTERVAL_MS,
+        ),
         value: String(settings.autoRefreshIntervalMs),
         validateInput: (raw) => {
           const trimmed = raw.trim();
@@ -252,7 +259,11 @@ export class PortMonitor implements vscode.Disposable {
             parsed < MIN_AUTO_REFRESH_INTERVAL_MS ||
             parsed > MAX_AUTO_REFRESH_INTERVAL_MS
           ) {
-            return `Enter an integer between ${MIN_AUTO_REFRESH_INTERVAL_MS} and ${MAX_AUTO_REFRESH_INTERVAL_MS}.`;
+            return vscode.l10n.t(
+              'Enter an integer between {0} and {1}.',
+              MIN_AUTO_REFRESH_INTERVAL_MS,
+              MAX_AUTO_REFRESH_INTERVAL_MS,
+            );
           }
           return undefined;
         },
