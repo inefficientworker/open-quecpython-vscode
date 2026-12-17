@@ -72,6 +72,8 @@ If ModemManager interferes with newly plugged Quectel modems, ensure your udev r
 4. Browse `/usr` in **Device File System**, run Python scripts directly from the editor title bar, or run **QuecPython: Sync Workspace to /usr**.
 5. Run **QuecPython: Init Project** or **QuecPython: Configure IntelliSense Stubs** to enable Pylance autocomplete for QuecPython modules.
 
+For all extension settings (baud rates, auto-connect, periodic serial port refresh, etc.), see [CONFIG.md](CONFIG.md).
+
 ## Development
 
 ```bash

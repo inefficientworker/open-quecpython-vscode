@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import { classifyAndSortPorts } from '../../core/quectelUsb.js';
-import { NodeSerialTransport } from '../../core/transport/nodeSerialTransport.js';
 import { ClassifiedSerialPort } from '../../core/types.js';
 import { ConnectionManager } from '../connectionManager.js';
+import { PortMonitor } from '../portMonitor.js';
 
 export class DevicePortTreeItem extends vscode.TreeItem {
   public readonly classified: ClassifiedSerialPort;
@@ -94,15 +94,22 @@ export class DevicesTreeProvider
   implements vscode.TreeDataProvider<vscode.TreeItem>, vscode.Disposable
 {
   private readonly connectionManager: ConnectionManager;
+  private readonly portMonitor: PortMonitor;
   private readonly changeEmitter = new vscode.EventEmitter<vscode.TreeItem | undefined | void>();
   public readonly onDidChangeTreeData = this.changeEmitter.event;
-  private readonly subscription: vscode.Disposable;
+  private readonly disposables: vscode.Disposable[] = [];
 
-  constructor(connectionManager: ConnectionManager) {
+  constructor(connectionManager: ConnectionManager, portMonitor: PortMonitor) {
     this.connectionManager = connectionManager;
-    this.subscription = this.connectionManager.onDidChangeConnection(() => {
-      this.refresh();
-    });
+    this.portMonitor = portMonitor;
+    this.disposables.push(
+      this.connectionManager.onDidChangeConnection(() => {
+        this.refresh();
+      }),
+      this.portMonitor.onDidChangePorts(() => {
+        this.refresh();
+      }),
+    );
   }
 
   public refresh(): void {
@@ -118,36 +125,38 @@ export class DevicesTreeProvider
       return [];
     }
 
-    try {
-      const rawPorts = await NodeSerialTransport.listPorts();
-      if (rawPorts.length === 0) {
-        return [new EmptyPortsTreeItem('No serial ports found (click to refresh)')];
-      }
-
-      const sorted = classifyAndSortPorts(rawPorts);
-      const activeRepl = this.connectionManager.isReplConnected
-        ? this.connectionManager.getReplPortPath()
-        : undefined;
-      const activeAt = this.connectionManager.isAtConnected
-        ? this.connectionManager.getAtPortPath()
-        : undefined;
-
-      return sorted.map(
-        (port) =>
-          new DevicePortTreeItem(
-            port,
-            activeRepl === port.info.path,
-            activeAt === port.info.path,
-          ),
-      );
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      return [new EmptyPortsTreeItem(`Failed to enumerate ports: ${msg}`)];
+    const rawPorts =
+      this.portMonitor.getCachedPorts() ?? (await this.portMonitor.refreshPorts());
+    const lastError = this.portMonitor.getLastError();
+    if (lastError) {
+      return [new EmptyPortsTreeItem(`Failed to enumerate ports: ${lastError}`)];
     }
+    if (rawPorts.length === 0) {
+      return [new EmptyPortsTreeItem('No serial ports found (click to refresh)')];
+    }
+
+    const sorted = classifyAndSortPorts(rawPorts);
+    const activeRepl = this.connectionManager.isReplConnected
+      ? this.connectionManager.getReplPortPath()
+      : undefined;
+    const activeAt = this.connectionManager.isAtConnected
+      ? this.connectionManager.getAtPortPath()
+      : undefined;
+
+    return sorted.map(
+      (port) =>
+        new DevicePortTreeItem(
+          port,
+          activeRepl === port.info.path,
+          activeAt === port.info.path,
+        ),
+    );
   }
 
   public dispose(): void {
-    this.subscription.dispose();
+    for (const d of this.disposables) {
+      d.dispose();
+    }
     this.changeEmitter.dispose();
   }
 }

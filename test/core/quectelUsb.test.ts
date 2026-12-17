@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyAndSortPorts,
   classifySerialPort,
+  createRememberedSerialPort,
   extractInterfaceNumber,
+  matchesRememberedSerialPort,
 } from '../../src/core/quectelUsb.js';
 import { SerialPortInfo } from '../../src/core/types.js';
 
@@ -100,5 +102,65 @@ describe('quectelUsb', () => {
     expect(sorted[1].isKnownUsbUart).toBe(true);
     expect(sorted[2].isKnownUsbUart).toBe(true);
     expect(sorted[3].roleLabel).toBe('Serial');
+  });
+
+  it('matches remembered serial ports by path, vendorId, productId, and serialNumber only', () => {
+    const remembered = createRememberedSerialPort({
+      path: '/dev/ttyUSB3',
+      vendorId: '0x2C7C',
+      productId: '6002',
+      serialNumber: ' 01234567 ',
+      locationId: '1-2:1.20',
+      pnpId: 'usb-Quectel_EC800M-CN_01234567-if20-port0',
+    });
+
+    expect(remembered).toEqual({
+      path: '/dev/ttyUSB3',
+      vendorId: '2c7c',
+      productId: '6002',
+      serialNumber: '01234567',
+    });
+
+    // Different physical USB port (locationId/pnpId changed) still matches
+    expect(
+      matchesRememberedSerialPort(remembered, {
+        path: '/dev/ttyUSB3',
+        vendorId: '2c7c',
+        productId: '0x6002',
+        serialNumber: '01234567',
+        locationId: '2-4:1.20',
+        pnpId: 'usb-different-pnp',
+      }),
+    ).toBe(true);
+
+    // Different serialNumber does not match
+    expect(
+      matchesRememberedSerialPort(remembered, {
+        path: '/dev/ttyUSB3',
+        vendorId: '2c7c',
+        productId: '6002',
+        serialNumber: '99999999',
+      }),
+    ).toBe(false);
+
+    // Different vendorId / productId does not match
+    expect(
+      matchesRememberedSerialPort(remembered, {
+        path: '/dev/ttyUSB3',
+        vendorId: '1a86',
+        productId: '7523',
+        serialNumber: '01234567',
+      }),
+    ).toBe(false);
+
+    // Different path does not match
+    expect(
+      matchesRememberedSerialPort(remembered, {
+        path: '/dev/ttyUSB4',
+        vendorId: '2c7c',
+        productId: '6002',
+        serialNumber: '01234567',
+      }),
+    ).toBe(false);
   });
 });

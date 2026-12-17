@@ -72,6 +72,8 @@ codium --install-extension inefficientworker.open-quecpython-vscode
 4. 在 **Device File System** 中浏览 `/usr`，通过编辑器标题栏直接运行 Python 脚本，或执行 **QuecPython: Sync Workspace to /usr** 同步工作区。
 5. 运行 **QuecPython: Init Project** 或 **QuecPython: Configure IntelliSense Stubs** 为 QuecPython 模块启用 Pylance 自动补全。
 
+完整的扩展配置项说明（波特率、自动连接上次串口、定时刷新串口等）请参阅 [CONFIG_zh.md](CONFIG_zh.md)。
+
 ## 本地开发与构建
 
 ```bash

@@ -1,4 +1,9 @@
-import { ClassifiedSerialPort, QuectelPortRole, SerialPortInfo } from './types.js';
+import {
+  ClassifiedSerialPort,
+  QuectelPortRole,
+  RememberedSerialPort,
+  SerialPortInfo,
+} from './types.js';
 
 export const QUECTEL_VENDOR_ID = '2c7c';
 
@@ -36,6 +41,37 @@ function normalizeHexId(value: string | undefined): string | undefined {
     return undefined;
   }
   return trimmed.padStart(4, '0');
+}
+
+function normalizeSerialNumber(value: string | undefined): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function createRememberedSerialPort(port: SerialPortInfo): RememberedSerialPort {
+  return {
+    path: port.path,
+    vendorId: normalizeHexId(port.vendorId),
+    productId: normalizeHexId(port.productId),
+    serialNumber: normalizeSerialNumber(port.serialNumber),
+  };
+}
+
+export function matchesRememberedSerialPort(
+  remembered: RememberedSerialPort,
+  candidate: SerialPortInfo,
+): boolean {
+  if (remembered.path !== candidate.path) {
+    return false;
+  }
+  return (
+    normalizeHexId(remembered.vendorId) === normalizeHexId(candidate.vendorId) &&
+    normalizeHexId(remembered.productId) === normalizeHexId(candidate.productId) &&
+    normalizeSerialNumber(remembered.serialNumber) === normalizeSerialNumber(candidate.serialNumber)
+  );
 }
 
 function isHexChar(ch: string): boolean {

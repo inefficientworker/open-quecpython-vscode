@@ -1,5 +1,14 @@
 export type QuectelPortRole = 'repl' | 'at' | 'diag' | 'modem' | 'uart' | 'unknown';
 
+export type PortRole = 'repl' | 'at';
+
+export interface RememberedSerialPort {
+  path: string;
+  vendorId?: string;
+  productId?: string;
+  serialNumber?: string;
+}
+
 export interface SerialPortInfo {
   path: string;
   manufacturer?: string;

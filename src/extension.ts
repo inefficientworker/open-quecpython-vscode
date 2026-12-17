@@ -11,8 +11,9 @@ import {
 import { classifyAndSortPorts } from './core/quectelUsb.js';
 import { planWorkspaceSync } from './core/syncPlanner.js';
 import { NodeSerialTransport } from './core/transport/nodeSerialTransport.js';
-import { ReplExecutionResult } from './core/types.js';
+import { ReplExecutionResult, SerialPortInfo } from './core/types.js';
 import { ConnectionManager } from './vscode/connectionManager.js';
+import { PortMonitor } from './vscode/portMonitor.js';
 import { configureStubs, initProject } from './vscode/projectScaffolder.js';
 import { StatusBarController } from './vscode/statusBar.js';
 import { registerLanguageModelTools } from './vscode/tools/languageModelTools.js';
@@ -191,7 +192,8 @@ async function ensureReplConnected(
 export function activate(context: vscode.ExtensionContext): void {
   const outputChannel = vscode.window.createOutputChannel('Open QuecPython');
   const connectionManager = new ConnectionManager(context);
-  const devicesProvider = new DevicesTreeProvider(connectionManager);
+  const portMonitor = new PortMonitor(connectionManager, outputChannel);
+  const devicesProvider = new DevicesTreeProvider(connectionManager, portMonitor);
   const deviceFsProvider = new DeviceFsTreeProvider(connectionManager);
   const quickActionsProvider = new QuickActionsTreeProvider();
   const replTerminalManager = new ReplTerminalManager(connectionManager);
@@ -221,14 +223,17 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(vscode.commands.registerCommand(command, handler));
   };
 
-  register('openQuecPython.refreshPorts', () => {
-    devicesProvider.refresh();
+  register('openQuecPython.refreshPorts', async () => {
+    await portMonitor.refreshPorts({ forceNotify: true });
+    void portMonitor.maybePromptAutoRefresh();
   });
 
   register('openQuecPython.connectRepl', async (arg?: unknown) => {
     let portPath: string | undefined;
+    let portInfo: SerialPortInfo | undefined;
     if (arg instanceof DevicePortTreeItem) {
       portPath = arg.classified.info.path;
+      portInfo = arg.classified.info;
     } else if (typeof arg === 'string') {
       portPath = arg;
     } else {
@@ -246,7 +251,7 @@ export function activate(context: vscode.ExtensionContext): void {
           title: `Connecting QuecPython REPL (${portPath})...`,
         },
         async () => {
-          await connectionManager.connectRepl(portPath);
+          await connectionManager.connectRepl(portPath, undefined, portInfo);
         },
       );
       replTerminalManager.openOrShow(true);
@@ -262,8 +267,10 @@ export function activate(context: vscode.ExtensionContext): void {
 
   register('openQuecPython.connectAt', async (arg?: unknown) => {
     let portPath: string | undefined;
+    let portInfo: SerialPortInfo | undefined;
     if (arg instanceof DevicePortTreeItem) {
       portPath = arg.classified.info.path;
+      portInfo = arg.classified.info;
     } else if (typeof arg === 'string') {
       portPath = arg;
     } else {
@@ -281,7 +288,7 @@ export function activate(context: vscode.ExtensionContext): void {
           title: `Connecting QuecPython AT (${portPath})...`,
         },
         async () => {
-          await connectionManager.connectAt(portPath);
+          await connectionManager.connectAt(portPath, undefined, portInfo);
         },
       );
       atTerminalManager.openOrShow(true);
@@ -1052,9 +1059,20 @@ export function activate(context: vscode.ExtensionContext): void {
     outputChannel,
   });
 
+  const devicesVisibilitySub = devicesView.onDidChangeVisibility((e) => {
+    if (e.visible) {
+      void portMonitor.maybePromptAutoRefresh();
+    }
+  });
+  if (devicesView.visible) {
+    void portMonitor.maybePromptAutoRefresh();
+  }
+  void portMonitor.start();
+
   context.subscriptions.push(
     outputChannel,
     connectionManager,
+    portMonitor,
     devicesProvider,
     deviceFsProvider,
     replTerminalManager,
@@ -1062,6 +1080,7 @@ export function activate(context: vscode.ExtensionContext): void {
     statusBar,
     previewProvider,
     devicesView,
+    devicesVisibilitySub,
     deviceFsView,
     quickActionsView,
     vscode.workspace.registerTextDocumentContentProvider(DEVICE_PREVIEW_SCHEME, previewProvider),

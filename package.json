@@ -478,6 +478,28 @@
           "minimum": 500,
           "maximum": 60000,
           "description": "Default timeout (in milliseconds) for REPL and AT protocol commands."
+        },
+        "openQuecPython.autoConnectLastPort": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically connect to the last remembered REPL/AT serial port when detected with matching device identity (path, VID, PID, serial number). Stops retrying in the current session after a failure until a connection succeeds."
+        },
+        "openQuecPython.autoRefreshPorts": {
+          "type": "boolean",
+          "default": false,
+          "description": "Periodically refresh the serial port list while disconnected."
+        },
+        "openQuecPython.autoRefreshIntervalMs": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 1000,
+          "maximum": 300000,
+          "description": "Interval (in milliseconds) between automatic serial port refreshes while disconnected."
+        },
+        "openQuecPython.promptAutoRefreshPorts": {
+          "type": "boolean",
+          "default": true,
+          "description": "Prompt once per session to enable periodic serial port refresh when opening the Devices & Ports view or refreshing ports."
         }
       }
     },
