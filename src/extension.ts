@@ -15,6 +15,7 @@ import { ReplExecutionResult } from './core/types.js';
 import { ConnectionManager } from './vscode/connectionManager.js';
 import { configureStubs, initProject } from './vscode/projectScaffolder.js';
 import { StatusBarController } from './vscode/statusBar.js';
+import { registerLanguageModelTools } from './vscode/tools/languageModelTools.js';
 import { AtTerminalManager } from './vscode/terminals/atTerminal.js';
 import { ReplTerminalManager } from './vscode/terminals/replTerminal.js';
 import {
@@ -211,7 +212,13 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const register = (command: string, handler: (...args: unknown[]) => unknown) => {
-    context.subscriptions.push(vscode.commands.registerCommand(command, handler));
+    registerLanguageModelTools(context, {
+    connectionManager,
+    deviceFsProvider,
+    outputChannel,
+  });
+
+  context.subscriptions.push(vscode.commands.registerCommand(command, handler));
   };
 
   register('openQuecPython.refreshPorts', () => {
@@ -1037,6 +1044,12 @@ export function activate(context: vscode.ExtensionContext): void {
     if (picked) {
       await vscode.commands.executeCommand(picked.command);
     }
+  });
+
+  registerLanguageModelTools(context, {
+    connectionManager,
+    deviceFsProvider,
+    outputChannel,
   });
 
   context.subscriptions.push(

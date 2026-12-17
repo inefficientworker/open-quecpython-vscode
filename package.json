@@ -11,7 +11,7 @@
     "url": "https://github.com/inefficientworker/quecpython-firmwares"
   },
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.95.0"
   },
   "categories": [
     "Other",
@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/vscode": "^1.85.0",
+    "@types/vscode": "^1.95.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "oxlint": "^1.97.0",
@@ -480,6 +480,328 @@
           "description": "Default timeout (in milliseconds) for REPL and AT protocol commands."
         }
       }
-    }
+    },
+    "languageModelTools": [
+      {
+        "name": "quecpython_list_ports",
+        "displayName": "QuecPython: List Serial Ports & Status",
+        "toolReferenceName": "quecpythonPorts",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(plug)",
+        "tags": [
+          "quecpython",
+          "serial",
+          "iot"
+        ],
+        "userDescription": "List detected serial ports (with Quectel role hints) and current REPL/AT connection status.",
+        "modelDescription": "Lists all available serial ports on the host with Quectel USB classification (module name, interface number, vendor, and port role hint such as 'repl', 'at', 'diag', 'modem', or 'uart') along with the current QuecPython REPL and AT connection status (connected port path, baud rate, active REPL mode, and last used port). Use this tool first to inspect connection state or find the right serial port before calling quecpython_manage_connection.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "quecpython_manage_connection",
+        "displayName": "QuecPython: Connect or Disconnect Port",
+        "toolReferenceName": "quecpythonConnect",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(plug)",
+        "tags": [
+          "quecpython",
+          "serial",
+          "iot"
+        ],
+        "userDescription": "Connect or disconnect a QuecPython REPL or AT serial port.",
+        "modelDescription": "Connects or disconnects the QuecPython REPL or AT serial port. Use role='repl' for running Python code and accessing the device filesystem, and role='at' for sending AT commands. When action='connect', port_path is required (obtain valid port paths from quecpython_list_ports). When action='disconnect', port_path is ignored.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "action",
+            "role"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "connect",
+                "disconnect"
+              ],
+              "description": "Whether to connect or disconnect the serial port."
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "repl",
+                "at"
+              ],
+              "description": "The port role to manage: 'repl' for Python execution and file system access, or 'at' for AT commands."
+            },
+            "port_path": {
+              "type": "string",
+              "description": "Serial port path to connect to (e.g. '/dev/ttyUSB2' or 'COM5'). Required when action is 'connect'."
+            },
+            "baud_rate": {
+              "type": "number",
+              "description": "Optional serial baud rate (e.g. 115200). Defaults to the extension setting if omitted."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_run_python",
+        "displayName": "QuecPython: Run Python on Device",
+        "toolReferenceName": "quecpythonRun",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(play)",
+        "tags": [
+          "quecpython",
+          "repl",
+          "python",
+          "iot"
+        ],
+        "userDescription": "Execute Python code or run an existing Python file on the connected QuecPython device.",
+        "modelDescription": "Executes inline Python code or runs an existing Python file on the connected QuecPython device over the REPL port and returns stdout, stderr, success status, and REPL mode used. Provide exactly one of 'code' or 'remote_path'. Requires an active REPL connection. Defaults to a 15000ms timeout; pass timeout_ms=0 for no timeout (waits until completion or user cancellation). If execution times out or is cancelled, the device is interrupted with Ctrl-C and any partial stdout captured so far is returned.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "Inline MicroPython/QuecPython source code to execute on the device. Mutually exclusive with remote_path."
+            },
+            "remote_path": {
+              "type": "string",
+              "description": "Absolute path to an existing Python file on the device to execute (e.g. '/usr/main.py'). Mutually exclusive with code."
+            },
+            "timeout_ms": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Execution timeout in milliseconds. Defaults to 15000. Set to 0 to disable timeout and wait until completion or user cancellation."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_control_repl",
+        "displayName": "QuecPython: Control REPL (Interrupt / Soft Reset)",
+        "toolReferenceName": "quecpythonReplControl",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(debug-restart)",
+        "tags": [
+          "quecpython",
+          "repl",
+          "iot"
+        ],
+        "userDescription": "Interrupt running code (Ctrl-C) or soft-reset the QuecPython device (Ctrl-D).",
+        "modelDescription": "Sends a control signal to the connected QuecPython REPL: 'interrupt' sends Ctrl-C to stop currently running Python code, and 'soft_reset' sends Ctrl-D to perform a soft reset of the MicroPython VM. Requires an active REPL connection.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "interrupt",
+                "soft_reset"
+              ],
+              "description": "Control action to send: 'interrupt' (Ctrl-C) or 'soft_reset' (Ctrl-D)."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_list_files",
+        "displayName": "QuecPython: List Device Files",
+        "toolReferenceName": "quecpythonLs",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(folder-opened)",
+        "tags": [
+          "quecpython",
+          "filesystem",
+          "iot"
+        ],
+        "userDescription": "List files and directories on the connected QuecPython device.",
+        "modelDescription": "Lists files and directories at the specified path on the connected QuecPython device, returning each entry's name, normalized path, type ('file' or 'directory'), and size in bytes. Defaults to '/usr' if remote_path is omitted. Requires an active REPL connection.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "remote_path": {
+              "type": "string",
+              "description": "Directory path on the device to list (e.g. '/usr' or '/'). Defaults to '/usr'."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_read_file",
+        "displayName": "QuecPython: Read Device File",
+        "toolReferenceName": "quecpythonReadFile",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(file-code)",
+        "tags": [
+          "quecpython",
+          "filesystem",
+          "iot"
+        ],
+        "userDescription": "Read a UTF-8 text file from the connected QuecPython device.",
+        "modelDescription": "Reads a UTF-8 text file from the connected QuecPython device and returns its path, size in bytes, and text content. Binary files and files larger than 256 KB are rejected with an error. Requires an active REPL connection.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "remote_path"
+          ],
+          "properties": {
+            "remote_path": {
+              "type": "string",
+              "description": "Absolute path of the file on the device to read (e.g. '/usr/main.py')."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_write_file",
+        "displayName": "QuecPython: Write or Upload Device File",
+        "toolReferenceName": "quecpythonWriteFile",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(cloud-upload)",
+        "tags": [
+          "quecpython",
+          "filesystem",
+          "iot"
+        ],
+        "userDescription": "Write text content or upload a local file to the connected QuecPython device.",
+        "modelDescription": "Writes a file to the connected QuecPython device over REPL. Provide remote_path and exactly one of 'content' (UTF-8 text to write directly) or 'local_path' (absolute path to a local file on disk to upload, supporting both text and binary files). Parent directories on the device are created automatically by default. Requires an active REPL connection.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "remote_path"
+          ],
+          "properties": {
+            "remote_path": {
+              "type": "string",
+              "description": "Destination file path on the device (e.g. '/usr/main.py')."
+            },
+            "content": {
+              "type": "string",
+              "description": "UTF-8 text content to write to the device file. Mutually exclusive with local_path."
+            },
+            "local_path": {
+              "type": "string",
+              "description": "Absolute local file path on the host to upload to the device. Mutually exclusive with content."
+            },
+            "create_parents": {
+              "type": "boolean",
+              "description": "Whether to automatically create parent directories on the device if they do not exist. Defaults to true."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_manage_fs",
+        "displayName": "QuecPython: Create Directory or Rename Entry",
+        "toolReferenceName": "quecpythonFsManage",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(new-folder)",
+        "tags": [
+          "quecpython",
+          "filesystem",
+          "iot"
+        ],
+        "userDescription": "Create a directory or rename/move a file or directory on the connected QuecPython device.",
+        "modelDescription": "Performs non-destructive filesystem management on the connected QuecPython device: 'mkdir' creates a directory at remote_path (recursively by default), and 'rename' moves or renames remote_path to new_path. Requires an active REPL connection.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "action",
+            "remote_path"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "mkdir",
+                "rename"
+              ],
+              "description": "Filesystem operation to perform: 'mkdir' or 'rename'."
+            },
+            "remote_path": {
+              "type": "string",
+              "description": "Target directory path for 'mkdir', or source path for 'rename'."
+            },
+            "new_path": {
+              "type": "string",
+              "description": "Destination path on the device. Required when action is 'rename'."
+            },
+            "recursive": {
+              "type": "boolean",
+              "description": "For 'mkdir', whether to create missing parent directories. Defaults to true."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_delete_entry",
+        "displayName": "QuecPython: Delete Device File or Directory",
+        "toolReferenceName": "quecpythonDelete",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(trash)",
+        "tags": [
+          "quecpython",
+          "filesystem",
+          "iot"
+        ],
+        "userDescription": "Delete a file or directory on the connected QuecPython device.",
+        "modelDescription": "Permanently deletes a file or directory on the connected QuecPython device. For non-empty directories, set recursive=true. Cannot delete root '/'. Requires an active REPL connection.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "remote_path"
+          ],
+          "properties": {
+            "remote_path": {
+              "type": "string",
+              "description": "Absolute path of the file or directory on the device to delete (e.g. '/usr/old.py')."
+            },
+            "recursive": {
+              "type": "boolean",
+              "description": "Whether to recursively delete directory contents. Defaults to false."
+            }
+          }
+        }
+      },
+      {
+        "name": "quecpython_send_at",
+        "displayName": "QuecPython: Send AT Command",
+        "toolReferenceName": "quecpythonAt",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(radio-tower)",
+        "tags": [
+          "quecpython",
+          "at",
+          "cellular",
+          "iot"
+        ],
+        "userDescription": "Send an AT command to the connected Quectel module and return the parsed response.",
+        "modelDescription": "Sends an AT command (such as 'AT', 'ATI', 'AT+QVERSION', 'AT+CSQ', 'AT+CPIN?', 'AT+CEREG?', 'AT+CGPADDR') over the connected QuecPython AT serial port and returns the parsed response status ('OK', 'ERROR', or 'TIMEOUT'), response lines, and any error code. Requires an active AT connection. Defaults to the extension's commandTimeoutMs setting; pass timeout_ms=0 for no timeout.",
+        "inputSchema": {
+          "type": "object",
+          "required": [
+            "command"
+          ],
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "The AT command string to send (e.g. 'AT+CSQ' or 'AT+QVERSION')."
+            },
+            "timeout_ms": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Optional timeout in milliseconds. Defaults to openQuecPython.commandTimeoutMs. Set to 0 to wait without timeout until completion or user cancellation."
+            }
+          }
+        }
+      }
+    ]
   }
 }

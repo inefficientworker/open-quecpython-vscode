@@ -19,7 +19,7 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
       '@types/vscode':
-        specifier: ^1.85.0
+        specifier: ^1.95.0
         version: 1.150.0
       '@vscode/vsce':
         specifier: ^4.1.1

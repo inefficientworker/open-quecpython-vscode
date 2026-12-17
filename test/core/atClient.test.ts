@@ -51,6 +51,22 @@ describe('AtClient', () => {
     await session.close();
   });
 
+  it('aborts waiting when AbortSignal fires', async () => {
+    const device = new MockQuecPythonDevice({ kind: 'at', ateEcho: false });
+    const session = new SerialSession(device);
+    await session.open();
+
+    const at = new AtClient(session, 5000);
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 30);
+
+    await expect(at.sendCommand('AT+HANG', 0, controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+
+    await session.close();
+  });
+
   it('exposes curated Quectel AT presets', () => {
     expect(COMMON_AT_COMMANDS.length).toBeGreaterThan(5);
     expect(COMMON_AT_COMMANDS.some((c) => c.command === 'ATI')).toBe(true);

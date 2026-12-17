@@ -51,7 +51,11 @@ export class AtClient {
     this.defaultTimeoutMs = defaultTimeoutMs;
   }
 
-  public async sendCommand(command: string, timeoutMs?: number): Promise<AtCommandResponse> {
+  public async sendCommand(
+    command: string,
+    timeoutMs?: number,
+    signal?: AbortSignal,
+  ): Promise<AtCommandResponse> {
     const trimmed = command.trim();
     const effectiveTimeout = timeoutMs ?? this.defaultTimeoutMs;
 
@@ -73,7 +77,7 @@ export class AtClient {
             }
           }
           return false;
-        }, effectiveTimeout, `AT response for "${trimmed}"`);
+        }, effectiveTimeout, `AT response for "${trimmed}"`, signal);
 
         const lines = splitLinesTrimmed(raw);
         const filtered =
