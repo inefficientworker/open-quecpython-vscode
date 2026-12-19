@@ -38,7 +38,8 @@
     "lint": "oxlint --deny-warnings src test esbuild.mjs vitest.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "update:deps": "pnpm update --latest \"!@types/vscode\""
   },
   "dependencies": {
     "serialport": "^13.0.0"
