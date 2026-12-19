@@ -155,7 +155,6 @@ export class ReplPseudoterminal implements vscode.Pseudoterminal {
 export class ReplTerminalManager implements vscode.Disposable {
   private readonly connectionManager: ConnectionManager;
   private terminal: vscode.Terminal | undefined;
-  private pty: ReplPseudoterminal | undefined;
   private readonly closeListener: vscode.Disposable;
 
   constructor(connectionManager: ConnectionManager) {
@@ -163,7 +162,6 @@ export class ReplTerminalManager implements vscode.Disposable {
     this.closeListener = vscode.window.onDidCloseTerminal((closed) => {
       if (closed === this.terminal) {
         this.terminal = undefined;
-        this.pty = undefined;
       }
     });
   }
@@ -179,7 +177,6 @@ export class ReplTerminalManager implements vscode.Disposable {
       name: 'QuecPython REPL',
       pty,
     });
-    this.pty = pty;
     this.terminal = terminal;
     terminal.show(preserveFocus);
   }
@@ -188,6 +185,5 @@ export class ReplTerminalManager implements vscode.Disposable {
     this.closeListener.dispose();
     this.terminal?.dispose();
     this.terminal = undefined;
-    this.pty = undefined;
   }
 }
