@@ -849,6 +849,10 @@ export function registerLanguageModelTools(
   context: vscode.ExtensionContext,
   deps: QuecPythonToolDeps,
 ): void {
+  if (typeof vscode.lm?.registerTool !== 'function') {
+    return;
+  }
+
   context.subscriptions.push(
     vscode.lm.registerTool('quecpython_list_ports', new ListPortsTool(deps)),
     vscode.lm.registerTool('quecpython_manage_connection', new ManageConnectionTool(deps)),

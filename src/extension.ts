@@ -14,7 +14,11 @@ import { NodeSerialTransport } from './core/transport/nodeSerialTransport.js';
 import { ReplExecutionResult, SerialPortInfo } from './core/types.js';
 import { ConnectionManager } from './vscode/connectionManager.js';
 import { PortMonitor } from './vscode/portMonitor.js';
-import { configureStubs, initProject } from './vscode/projectScaffolder.js';
+import {
+  configureStubs,
+  initProject,
+  refreshConfiguredStubs,
+} from './vscode/projectScaffolder.js';
 import { StatusBarController } from './vscode/statusBar.js';
 import { registerLanguageModelTools } from './vscode/tools/languageModelTools.js';
 import { AtTerminalManager } from './vscode/terminals/atTerminal.js';
@@ -270,13 +274,7 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   const register = (command: string, handler: (...args: unknown[]) => unknown) => {
-    registerLanguageModelTools(context, {
-    connectionManager,
-    deviceFsProvider,
-    outputChannel,
-  });
-
-  context.subscriptions.push(vscode.commands.registerCommand(command, handler));
+    context.subscriptions.push(vscode.commands.registerCommand(command, handler));
   };
 
   register('openQuecPython.refreshPorts', async () => {
@@ -1146,6 +1144,11 @@ export function activate(context: vscode.ExtensionContext): void {
     connectionManager,
     deviceFsProvider,
     outputChannel,
+  });
+
+  void refreshConfiguredStubs(context).catch((err) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    outputChannel.appendLine(`[stubs] Failed to refresh configured stubs path: ${msg}`);
   });
 
   const devicesVisibilitySub = devicesView.onDidChangeVisibility((e) => {
